@@ -6,13 +6,6 @@
   "databases": {},
   "manualSteps": [],
   "environments": {
-    "Test": {
-      "installRoot": "C:\\Sites\\EOCDispatcherPortal",
-      "hostName": "__TEST_HOSTNAME__",
-      "identities": { "web": "CNUSD\\__TEST_WEB_ACCOUNT__" },
-      "migrationMode": "bundle",
-      "keepReleases": 5
-    },
     "Staging": {
       "installRoot": "C:\\Sites\\EOCDispatcherPortal",
       "hostName": "__STAGING_HOSTNAME__",

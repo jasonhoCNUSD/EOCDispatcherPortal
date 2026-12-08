@@ -156,7 +156,7 @@ setting is one of three kinds:
 
 - **Same everywhere:** its real value, in `appsettings.json`.
 - **Different per environment, not secret:** `"__ENV__"` in `appsettings.json`, with the real value in
-  each of `appsettings.Development.json`, `appsettings.Test.json`, `appsettings.Staging.json` and
+  each of `appsettings.Development.json`, `appsettings.Staging.json` and
   `appsettings.Production.json`.
 - **Secret:** `"__SECRET_<NAME>__"` in `appsettings.json` (or, for a secret that exists in only some
   environments, in that environment's file), never a real value, named after what it
