@@ -19,7 +19,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\EOCDispatcherPortal.Api\EOCDispatcherPortal.Api.csproj" />
     <ProjectReference Include="..\EOCDispatcherPortal.Web\EOCDispatcherPortal.Web.csproj" />
   </ItemGroup>
 

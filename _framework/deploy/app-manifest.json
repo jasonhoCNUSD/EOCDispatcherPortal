@@ -1,8 +1,7 @@
 {
   "name": "EOCDispatcherPortal",
   "apps": {
-    "web": { "project": "EOCDispatcherPortal.Web", "site": "EOCDispatcherPortal", "path": "/",    "healthPath": "/health" },
-    "api": { "project": "EOCDispatcherPortal.Api", "site": "EOCDispatcherPortal", "path": "/api", "healthPath": "/health" }
+    "web": { "project": "EOCDispatcherPortal.Web", "site": "EOCDispatcherPortal", "path": "/",    "healthPath": "/health" }
   },
   "databases": {},
   "manualSteps": [],
@@ -10,21 +9,21 @@
     "Test": {
       "installRoot": "C:\\Sites\\EOCDispatcherPortal",
       "hostName": "__TEST_HOSTNAME__",
-      "identities": { "web": "CNUSD\\__TEST_WEB_ACCOUNT__", "api": "CNUSD\\__TEST_API_ACCOUNT__" },
+      "identities": { "web": "CNUSD\\__TEST_WEB_ACCOUNT__" },
       "migrationMode": "bundle",
       "keepReleases": 5
     },
     "Staging": {
       "installRoot": "C:\\Sites\\EOCDispatcherPortal",
       "hostName": "__STAGING_HOSTNAME__",
-      "identities": { "web": "CNUSD\\__STAGING_WEB_ACCOUNT__", "api": "CNUSD\\__STAGING_API_ACCOUNT__" },
+      "identities": { "web": "CNUSD\\__STAGING_WEB_ACCOUNT__" },
       "migrationMode": "script",
       "keepReleases": 5
     },
     "Production": {
       "installRoot": "C:\\Sites\\EOCDispatcherPortal",
       "hostName": "__PROD_HOSTNAME__",
-      "identities": { "web": "CNUSD\\__PROD_WEB_ACCOUNT__", "api": "CNUSD\\__PROD_API_ACCOUNT__" },
+      "identities": { "web": "CNUSD\\__PROD_WEB_ACCOUNT__" },
       "migrationMode": "script",
       "keepReleases": 5
     }
