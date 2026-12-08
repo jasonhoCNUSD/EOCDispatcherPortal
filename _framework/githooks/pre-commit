@@ -1,0 +1,24 @@
+#!/bin/sh
+# Pre-commit guard: nobody commits straight to main. Work happens on a branch and reaches main through a
+# pull request. This is the backstop for anything Claude Code's own hook does not see (the terminal, an
+# editor, a script). Activated with the rest of _framework/githooks/ by: git config core.hooksPath _framework/githooks
+#
+# Skip once, deliberately: git commit --no-verify
+
+branch=$(git symbolic-ref --short -q HEAD)
+
+# The very first commit of a brand-new project has to land somewhere.
+if ! git rev-parse --verify -q HEAD >/dev/null 2>&1; then
+    exit 0
+fi
+
+if [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
+    echo ""
+    echo "pre-commit: you are on '$branch', and changes are not committed straight to it."
+    echo "Start a branch first (your unsaved changes come with you):"
+    echo "  powershell -NoProfile -ExecutionPolicy Bypass -File _framework/scripts/New-FeatureBranch.ps1 -Description \"a few words about the change\""
+    echo "In Claude Code you can just ask it to do this."
+    exit 1
+fi
+
+exit 0

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="EOCDispatcherPortal.Api/EOCDispatcherPortal.Api.csproj" />
+  <Project Path="EOCDispatcherPortal.Web/EOCDispatcherPortal.Web.csproj" />
+  <Project Path="EOCDispatcherPortal.UnitTests/EOCDispatcherPortal.UnitTests.csproj" />
+  <Project Path="EOCDispatcherPortal.IntegrationTests/EOCDispatcherPortal.IntegrationTests.csproj" />
+  <Project Path="EOCDispatcherPortal.E2E/EOCDispatcherPortal.E2E.csproj" />
+</Solution>

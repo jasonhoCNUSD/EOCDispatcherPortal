@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File _framework\\scripts\\Merge-PullRequest.ps1:*)",
+      "PowerShell(pwsh -NoProfile -ExecutionPolicy Bypass -File _framework\\scripts\\Merge-PullRequest.ps1:*)",
+      "PowerShell(.\\_framework\\scripts\\Merge-PullRequest.ps1:*)",
+      "PowerShell(_framework\\scripts\\Merge-PullRequest.ps1:*)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File _framework\\scripts\\Merge-PullRequest.ps1:*)",
+      "Bash(pwsh -NoProfile -ExecutionPolicy Bypass -File _framework\\scripts\\Merge-PullRequest.ps1:*)",
+      "Bash(.\\_framework\\scripts\\Merge-PullRequest.ps1:*)",
+      "Bash(_framework\\scripts\\Merge-PullRequest.ps1:*)"
+    ],
+    "deny": [
+      "PowerShell(gh pr merge:*)",
+      "Bash(gh pr merge:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/require-work-branch.ps1\""
+          }
+        ]
+      }
+    ]
+  }
+}

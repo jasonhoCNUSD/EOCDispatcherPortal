@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+
+# App logs (Serilog rolling file sink, etc. — not source)
+logs/
+
+# Playwright browser binaries / test artifacts
+test-results/
+playwright-report/
+
+# Local Claude Code settings (machine-specific, not shared)
+.claude/settings.local.json
+
+# Test report scratch output (_framework/test-reports/history/ is committed on purpose)
+_framework/test-reports/latest.html
+_framework/test-reports/.trx/
+_framework/test-reports/.shots/

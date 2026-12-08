@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>7c6c613b-446a-49fd-856d-b736e85017d1</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+    <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EOCDispatcherPortal.UnitTests" />
+    <InternalsVisibleTo Include="EOCDispatcherPortal.IntegrationTests" />
+    <InternalsVisibleTo Include="EOCDispatcherPortal.E2E" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,15 @@
+{
+  "projectName": "EOCDispatcherPortal",
+  "defaultFeature": "Platform",
+  "layers": [
+    { "name": "Unit",        "label": "Unit checks",        "project": "EOCDispatcherPortal.UnitTests",        "explains": "Small, fast checks of individual rules and decisions in isolation. They catch logic mistakes." },
+    { "name": "Integration", "label": "Integration checks", "project": "EOCDispatcherPortal.IntegrationTests", "explains": "Start the real web application in memory and make requests to it. They prove sign-in, permissions and page wiring work together." },
+    { "name": "E2E",         "label": "End-to-end (real browser) checks", "project": "EOCDispatcherPortal.E2E", "browser": true, "explains": "Open the running site in a real browser and look at what a person would see. The closest thing to a user trying the feature." }
+  ],
+  "features": [
+    { "name": "Example Feature", "match": ["ExampleFeature"] }
+  ],
+  "caveats": [
+    "Replace this with anything a reader should know these checks do NOT cover, e.g. 'Calls to <external system> are simulated in these tests; real connectivity is verified in the Test environment.'"
+  ]
+}

@@ -1,0 +1,6 @@
+* text=auto
+_framework/githooks/pre-push text eol=lf
+templates/githooks/pre-push text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+_framework/githooks/pre-commit text eol=lf

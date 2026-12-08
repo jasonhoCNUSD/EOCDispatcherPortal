@@ -1,0 +1,34 @@
+#!/bin/sh
+# Pre-push gate: check the configuration files, then run the full solution's test suite, before
+# letting a push go out, so a broken setting or test never leaves this machine even before there's
+# a CI server to catch it.
+#
+# Tracked in git (unlike .git/hooks/*, which never survives a clone) — one-time setup per
+# clone/machine to activate it:
+#   git config core.hooksPath _framework/githooks
+#
+# Skip once, deliberately (e.g. a WIP branch you know is red): git push --no-verify
+
+if [ -f _framework/scripts/Test-AppSettings.ps1 ]; then
+    echo "pre-push: checking appsettings files..."
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File _framework/scripts/Test-AppSettings.ps1
+    if [ $? -ne 0 ]; then
+        echo ""
+        echo "pre-push: the configuration check failed -- push aborted."
+        echo "Fix what it lists (_framework/docs/CONFIGURATION.md explains the rules), or skip once with: git push --no-verify"
+        exit 1
+    fi
+fi
+
+echo "pre-push: running dotnet test..."
+dotnet test "EOCDispatcherPortal.slnx" --nologo
+status=$?
+
+if [ $status -ne 0 ]; then
+    echo ""
+    echo "pre-push: dotnet test failed (exit $status) -- push aborted."
+    echo "Fix the failure, or skip this check once with: git push --no-verify"
+    exit 1
+fi
+
+exit 0
