@@ -151,6 +151,17 @@ public class DashboardTests : IDisposable
         Assert.Equal(1, _app.Query(db => db.Triage.Count()));
     }
 
+    [Fact(DisplayName = "Header: the page header uses the white CNUSD logo, which is served by the app")]
+    public async Task Header_UsesWhiteLogo()
+    {
+        var c = await DispatcherAsync();
+        Assert.Contains("images/cnusd-logo-white.png", await c.GetStringAsync("/"));
+        Assert.Contains("images/cnusd-logo-white.png", await c.GetStringAsync("/Dashboard"));
+        var logo = await c.GetAsync("/images/cnusd-logo-white.png");
+        Assert.Equal(HttpStatusCode.OK, logo.StatusCode);
+        Assert.Equal("image/png", logo.Content.Headers.ContentType?.MediaType);
+    }
+
     [Fact(DisplayName = "Navigation: the form has a menu that leads to the dashboard, and no top navigation links")]
     public async Task Form_HasMenuToDashboard()
     {

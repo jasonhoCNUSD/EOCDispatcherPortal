@@ -1,4 +1,5 @@
 ## Unreleased
+- The header shows the white CNUSD logo, which reads better on the dark blue header.
 - Navigation: the top navigation links are gone. The form has a menu icon at the top right that opens a Dashboard link; the dashboard (still at /Dashboard) shows no menu and no link back to the form, so jumping to the form means typing its address (the per-row Update button is the one exception).
 - Dispatcher checklist: a show/hide panel on the form lists the dispatcher's schools with tick boxes and a notes box. It is private to that browser, survives a refresh or an accidental close, ticks a school automatically after its report is submitted, and the Clear list button empties it (it also empties itself after 24 hours). Each school has its own note box, general notes sit at the bottom, and Pop out opens the checklist in its own small window that stays in step with the form page.
 - New dispatcher form: a dispatcher sets up once (name, Dispatcher 1-5, zones) and the school list shows only those zones. The injury, trapped and evacuation follow-up questions appear only when the answer calls for them.
