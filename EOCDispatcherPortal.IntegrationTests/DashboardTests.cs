@@ -155,9 +155,13 @@ public class DashboardTests : IDisposable
     public async Task Header_UsesWhiteLogo()
     {
         var c = await DispatcherAsync();
-        Assert.Contains("images/cnusd-logo-white.png", await c.GetStringAsync("/"));
-        Assert.Contains("images/cnusd-logo-white.png", await c.GetStringAsync("/Dashboard"));
-        var logo = await c.GetAsync("/images/cnusd-logo-white.png");
+        // The app adds a fingerprint to static file names (cnusd-logo-white.<hash>.png), so read the address from the page.
+        var logoSrc = new System.Text.RegularExpressions.Regex("<img src=\"([^\"]*cnusd-logo-white[^\"]*)\"");
+        var form = logoSrc.Match(await c.GetStringAsync("/"));
+        var dashboard = logoSrc.Match(await c.GetStringAsync("/Dashboard"));
+        Assert.True(form.Success, "The form's header should show the white logo.");
+        Assert.True(dashboard.Success, "The dashboard's header should show the white logo.");
+        var logo = await c.GetAsync(form.Groups[1].Value);
         Assert.Equal(HttpStatusCode.OK, logo.StatusCode);
         Assert.Equal("image/png", logo.Content.Headers.ContentType?.MediaType);
     }
