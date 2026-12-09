@@ -216,6 +216,45 @@ public class DispatchAndDashboardTests(AppServer app) : IClassFixture<AppServer>
         await Shots.CaptureAsync(back, this, "After Clear list the checklist is empty, and stays empty after a refresh.");
     }
 
+    [Fact(DisplayName = "Checklist: each school has its own note, kept alongside the general notes")]
+    public async Task Checklist_NotePerSchool()
+    {
+        var page = await app.NewDispatcherPageAsync("Note Tester", 1, 1);
+        await page.ClickAsync("#checklist-toggle");
+        await page.FillAsync("#checklist input.school-note[placeholder='Note for Lincoln']", "Principal out, call VP");
+        await page.FillAsync("#checklist input.school-note[placeholder='Note for Wilson']", "Radio weak");
+        await page.FillAsync("#checklist-notes", "Shift change at 6");
+        await Shots.CaptureAsync(page, this, "Lincoln and Wilson each have their own note, and the general notes are at the bottom.");
+
+        await page.ReloadAsync();
+        await Expect(page.Locator("#checklist input.school-note[placeholder='Note for Lincoln']")).ToHaveValueAsync("Principal out, call VP");
+        await Expect(page.Locator("#checklist input.school-note[placeholder='Note for Wilson']")).ToHaveValueAsync("Radio weak");
+        await Expect(page.Locator("#checklist input.school-note[placeholder='Note for Garretson']")).ToHaveValueAsync("");
+        await Expect(page.Locator("#checklist-notes")).ToHaveValueAsync("Shift change at 6");
+    }
+
+    [Fact(DisplayName = "Checklist: Pop out opens the checklist in its own window, and the two stay in step")]
+    public async Task Checklist_PopOutStaysInSync()
+    {
+        var page = await app.NewDispatcherPageAsync("Popout Tester", 3, 3);
+        await page.ClickAsync("#checklist-toggle");
+        var popup = await page.RunAndWaitForPopupAsync(() => page.ClickAsync("#checklist-popout"));
+        await popup.WaitForLoadStateAsync();
+        await Shots.CaptureAsync(popup, this, "The checklist in its own small window, without the report form.");
+        await Expect(page.Locator("#checklist")).ToBeHiddenAsync(); // the docked panel steps aside
+        Assert.Equal(0, await popup.Locator("#report-form").CountAsync());
+
+        await popup.Locator("#checklist label", new() { HasText = "Adams" }).ClickAsync();
+        await popup.FillAsync("#checklist input.school-note[placeholder='Note for Adams']", "Waiting on a callback");
+        await Expect(popup.Locator("#checklist input[data-site]:checked")).ToHaveCountAsync(1);
+
+        // What was done in the pop-out window is there when the docked panel is opened again.
+        await popup.CloseAsync();
+        await page.ClickAsync("#checklist-toggle");
+        await Expect(page.Locator("#checklist label", new() { HasText = "Adams" }).Locator("input")).ToBeCheckedAsync();
+        await Expect(page.Locator("#checklist input.school-note[placeholder='Note for Adams']")).ToHaveValueAsync("Waiting on a callback");
+    }
+
     [Fact(DisplayName = "Checklist: a school is ticked automatically once its report has been submitted")]
     public async Task Checklist_TicksSubmittedSchool()
     {

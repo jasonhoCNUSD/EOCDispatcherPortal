@@ -6,6 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EOCDispatcherPortal.Web.Pages;
 
+/// <summary>What the checklist panel needs: the dispatcher's schools, the school just saved (to tick it), and whether it is the pop-out window.</summary>
+public record ChecklistPanel(List<Site> Sites, int? SavedSiteId, bool Popup);
+
 public class IndexModel(EocDbContext db, IncidentService incidents, EntryService entries) : PageModel
 {
     [BindProperty] public EntryForm Input { get; set; } = new();

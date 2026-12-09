@@ -61,22 +61,7 @@
     <button class="btn" type="submit">Submit report</button>
 </form>
 
-<aside class="card checklist" id="checklist" hidden aria-label="My checklist" data-saved-site="@Model.SavedSiteId">
-    <div class="checklist-head">
-        <h2>My checklist</h2>
-        <button type="button" class="btn btn-secondary btn-small" id="checklist-clear">Clear list</button>
-    </div>
-    <p class="meta">Just for you, on this computer. It is not sent anywhere and it is kept if you close the page by accident, until you press Clear list (or after 24 hours). Schools are ticked for you after you submit a report.</p>
-    <ul class="checklist-items">
-        @foreach (var s in Model.Sites)
-        {
-            <li><label><input type="checkbox" data-site="@s.Id" /> <span>@s.Name</span> <span class="meta">Z@(s.Zone)</span></label></li>
-        }
-    </ul>
-    <label class="checklist-notes">Notes
-        <textarea id="checklist-notes" maxlength="2000" placeholder="Reminders for yourself"></textarea>
-    </label>
-</aside>
+<partial name="_Checklist" model="new ChecklistPanel(Model.Sites, Model.SavedSiteId, false)" />
 </div>
 @section Scripts {
     <script src="~/js/form.js" asp-append-version="true"></script>

@@ -46,6 +46,31 @@ public class DispatchFormTests : IDisposable
         Assert.Equal(0, _app.Query(db => db.Entries.Count())); // nothing is saved by looking at it
     }
 
+    [Fact(DisplayName = "Checklist: each school has its own note box, and there are general notes as well")]
+    public async Task Checklist_HasNotePerSchool()
+    {
+        var c = _app.NewBrowser();
+        await EocApp.SetupAsync(c, "Pat Lee", 2, 2);
+        var html = await c.GetStringAsync("/");
+        Assert.Equal(11, System.Text.RegularExpressions.Regex.Matches(html, "class=\"school-note\"").Count);
+        Assert.Contains("id=\"checklist-notes\"", html);
+        Assert.Contains("id=\"checklist-popout\"", html);
+    }
+
+    [Fact(DisplayName = "Checklist: the pop-out window shows the dispatcher's schools without the report form")]
+    public async Task Checklist_PopoutPage()
+    {
+        var c = _app.NewBrowser();
+        var before = await c.GetAsync("/Checklist");
+        Assert.Equal(HttpStatusCode.Redirect, before.StatusCode);
+        await EocApp.SetupAsync(c, "Pat Lee", 2, 2);
+        var html = await c.GetStringAsync("/Checklist");
+        Assert.Contains("Chavez", html);
+        Assert.DoesNotContain("Auburndale", html);
+        Assert.DoesNotContain("report-form", html);
+        Assert.DoesNotContain("id=\"checklist-popout\"", html);
+    }
+
     [Fact(DisplayName = "Dispatcher setup: the form only lists schools from the zones the dispatcher chose")]
     public async Task Form_ListsOnlyChosenZones()
     {

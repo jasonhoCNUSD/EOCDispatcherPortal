@@ -319,3 +319,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--cnusd-yello
 .checklist-items input:checked + span { color: var(--text-muted); text-decoration: line-through; }
 .checklist-notes { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; font-weight: 600; }
 @media (max-width: 1100px) { .form-layout.with-checklist { grid-template-columns: 1fr; } .checklist { position: static; max-height: none; } }
+.checklist-buttons { display: flex; gap: 6px; }
+.checklist-items li { padding: 2px 0 8px; border-bottom: 1px solid var(--border); }
+.checklist-items li:last-child { border-bottom: 0; }
+.checklist-items li label { padding: 4px; }
+.checklist-items li label .meta { margin-left: auto; }
+.school-note { padding: 5px 8px !important; font-size: .82rem; margin-left: 32px; width: calc(100% - 32px) !important; }
+.popup-body { background: var(--surface); padding: 10px; }
+.checklist-popup { position: static; max-height: none; box-shadow: none; }

@@ -1,0 +1,23 @@
+@model EOCDispatcherPortal.Web.Pages.ChecklistPanel
+<aside class="card checklist@(Model.Popup ? " checklist-popup" : "")" id="checklist" @(Model.Popup ? "" : "hidden") aria-label="My checklist" data-saved-site="@Model.SavedSiteId">
+    <div class="checklist-head">
+        <h2>My checklist</h2>
+        <span class="checklist-buttons">
+            @if (!Model.Popup) { <button type="button" class="btn btn-secondary btn-small" id="checklist-popout" title="Open the checklist in its own window">Pop out</button> }
+            <button type="button" class="btn btn-secondary btn-small" id="checklist-clear">Clear list</button>
+        </span>
+    </div>
+    <p class="meta">Just for you, on this computer. It is not sent anywhere and it is kept if you close the page by accident, until you press Clear list (or after 24 hours). Schools are ticked for you after you submit a report.</p>
+    <ul class="checklist-items">
+        @foreach (var s in Model.Sites)
+        {
+            <li>
+                <label><input type="checkbox" data-site="@s.Id" /> <span>@s.Name</span> <span class="meta">Z@(s.Zone)</span></label>
+                <input type="text" class="school-note" data-site="@s.Id" maxlength="300" placeholder="Note for @s.Name" aria-label="Note for @s.Name" />
+            </li>
+        }
+    </ul>
+    <label class="checklist-notes">General notes
+        <textarea id="checklist-notes" maxlength="2000" placeholder="Reminders for yourself"></textarea>
+    </label>
+</aside>
