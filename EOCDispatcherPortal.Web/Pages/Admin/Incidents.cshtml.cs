@@ -37,7 +37,12 @@ public class IncidentsModel(EocDbContext db, AuditService audit, IHubContext<Das
         if (incident is null) return NotFound();
         name = (name ?? "").Trim();
         if (name.Length == 0) { Error = "Please type a name for the incident."; return RedirectToPage(); }
-        if (name.Length > 200) name = name[..200];
+        if (name.Length > 200) name = name[..200].TrimEnd();
+        if (!IncidentPolicy.IsValidName(name))
+        {
+            Error = "The name must start with the date as year-month-day, like 2026-12-08, followed by whatever you like (for example 2026-12-08 Corona Wilderness Fire).";
+            return RedirectToPage();
+        }
         if (name == incident.Name) { Message = "Nothing to change."; return RedirectToPage(); }
 
         audit.Add(Actor, "Renamed an incident", $"\"{incident.Name}\" to \"{name}\"");

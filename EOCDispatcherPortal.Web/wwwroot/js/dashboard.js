@@ -65,6 +65,22 @@
         if (t) t.textContent = m.getAttribute('data-total');
     }
 
+    // A new incident starts with the status filters cleared (so an old "Urgent only" cannot hide the first new reports).
+    // The tab, sort and view carry over. Returns true when the filters were just cleared.
+    var INCIDENT_KEY = 'eoc-dash-incident-v1';
+    function newIncidentCheck() {
+        var m = $('dash-meta');
+        var id = m && m.getAttribute('data-incident-id');
+        if (!id) return false;
+        var last = null;
+        try { last = localStorage.getItem(INCIDENT_KEY); localStorage.setItem(INCIDENT_KEY, id); } catch (e) { /* storage unavailable */ }
+        if (!last || last === id) return false;
+        var any = false;
+        form.querySelectorAll('input[name=Status]:checked').forEach(function (c) { c.checked = false; any = true; });
+        if (any) remember();
+        return any;
+    }
+
     // ---- refreshing ---------------------------------------------------------------------------------
     function busy() {
         var a = document.activeElement;
@@ -77,6 +93,7 @@
             rows.innerHTML = html;
             applyState(); updateMeta();
             pendingEntries = 0; pendingOther = false; bar.hidden = true;
+            if (newIncidentCheck()) return refresh();   // show the list again without the old filters
         });
     }
     function showBar() {
@@ -109,6 +126,15 @@
     form.addEventListener('submit', function (e) { e.preventDefault(); remember(); refresh(); });
     $('reset-view').addEventListener('click', function () { try { localStorage.removeItem(VIEW_KEY); } catch (e) { } });
 
+    // ---- the watchlist: this browser's own list of sites, kept in a cookie the server reads to build the tab ----
+    function getWatch() {
+        var m = document.cookie.match(/(?:^|; )eoc_watch=([^;]*)/);
+        return m && m[1] ? decodeURIComponent(m[1]).split(',').filter(Boolean) : [];
+    }
+    function setWatch(list) {
+        document.cookie = 'eoc_watch=' + encodeURIComponent(list.join(',')) + '; path=/; max-age=' + 60 * 60 * 24 * 365 + '; samesite=lax';
+    }
+
     // ---- clicks inside the list -----------------------------------------------------------------------
     rows.addEventListener('input', function (e) {
         var p = e.target.closest('.triage-panel');
@@ -120,10 +146,15 @@
     rows.addEventListener('click', function (e) {
         var btn = e.target.closest('[data-action]');
         if (!btn) return;
+        var action = btn.getAttribute('data-action');
+        if (action === 'watch-clear') { if (confirm('Remove every site from your watchlist?')) { setWatch([]); refresh(); } return; }
         var row = btn.closest('.site-row');
         var id = row.getAttribute('data-site');
-        var action = btn.getAttribute('data-action');
-        if (action === 'toggle') {
+        if (action === 'watch') {
+            var list = getWatch(), i = list.indexOf(id);
+            if (i >= 0) list.splice(i, 1); else list.push(id);
+            setWatch(list); refresh();
+        } else if (action === 'toggle') {
             toggleRow(row);
         } else if (action === 'history') {
             var h = row.querySelector('.earlier');
@@ -201,4 +232,5 @@
         .catch(function () { conn.textContent = 'offline — reload the page'; conn.className = 'conn down'; });
 
     applyState(); updateMeta();
+    if (newIncidentCheck()) refresh();
 })();

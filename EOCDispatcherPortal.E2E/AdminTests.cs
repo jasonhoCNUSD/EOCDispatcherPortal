@@ -56,6 +56,28 @@ public class AdminTests(AppServer app) : IClassFixture<AppServer>
         await Expect(admin.Locator(".audit-table")).ToContainTextAsync("moved from Zone 1 to Zone 4");
     }
 
+    [Fact(DisplayName = "Admin incidents: Export / print opens a report of the incident that prints without the buttons")]
+    public async Task Admin_ExportIncidentReport()
+    {
+        var dispatcher = await app.NewDispatcherPageAsync("Erin", 5, 5);
+        await dispatcher.SelectOptionAsync("#SiteId", new SelectOptionValue { Label = "Harada" });
+        await dispatcher.FillAsync("#DispatchNotes", "Gym roof leaking");
+        await dispatcher.ClickAsync("button[type=submit]");
+        await Expect(dispatcher.Locator(".notice-ok")).ToContainTextAsync("Harada");
+
+        var admin = await EnterAdminAsync("Riley Admin", "/Admin/Incidents");
+        var report = await admin.RunAndWaitForPopupAsync(() => admin.Locator(".incident-card").First.GetByText("Export / print").ClickAsync());
+        await report.WaitForLoadStateAsync();
+        await Expect(report.Locator(".report-site", new() { HasText = "Harada" })).ToContainTextAsync("Gym roof leaking");
+        await Shots.CaptureAsync(report, this, "The incident report: zones in order, each school with every report oldest first, and a Print or save as PDF button.");
+        await Expect(report.Locator(".report-toolbar")).ToBeVisibleAsync();
+
+        await report.EmulateMediaAsync(new() { Media = Media.Print });
+        await Expect(report.Locator(".report-toolbar")).ToBeHiddenAsync();
+        var pdf = await report.PdfAsync(new() { Format = "Letter" });
+        Assert.True(pdf.Length > 1000 && System.Text.Encoding.ASCII.GetString(pdf, 0, 4) == "%PDF", "A PDF should be produced from the report page.");
+    }
+
     [Fact(DisplayName = "Admin incidents: closing an incident from the admin pages, then reopening it")]
     public async Task Admin_CloseAndReopenIncident()
     {
@@ -66,9 +88,11 @@ public class AdminTests(AppServer app) : IClassFixture<AppServer>
 
         var admin = await EnterAdminAsync("Riley Admin", "/Admin/Incidents");
         var card = admin.Locator(".incident-card").First;
-        await card.Locator("input[name=name]").FillAsync("Windstorm - test");
+        await card.Locator("input[name=name]").FillAsync("Windstorm - test");     // no date first: the page will not send it
+        Assert.False(await card.Locator("input[name=name]").EvaluateAsync<bool>("e => e.checkValidity()"));
+        await card.Locator("input[name=name]").FillAsync("2026-12-08 Windstorm - test");
         await card.Locator(".incident-rename button").ClickAsync();
-        await Expect(admin.Locator(".notice-ok")).ToContainTextAsync("Renamed to Windstorm - test");
+        await Expect(admin.Locator(".notice-ok")).ToContainTextAsync("Renamed to 2026-12-08 Windstorm - test");
 
         await admin.Locator(".incident-card").First.Locator("button", new() { HasText = "Close incident" }).ClickAsync();
         await Shots.CaptureAsync(admin, this, "The incident has been renamed and closed; a Reopen button is now offered.");

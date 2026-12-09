@@ -152,9 +152,80 @@ public class AdminTests : IDisposable
         await EocApp.SubmitAsync(d, ("SiteId", Chavez.ToString()));
         var id = _app.Query(db => db.Incidents.Single().Id);
         var admin = await AdminAsync();
-        await PostAsync(admin, "/Admin/Incidents", "Rename", new() { ["id"] = id.ToString(), ["name"] = "Corona Earthquake - 12-8-2026" });
-        Assert.Contains("Corona Earthquake - 12-8-2026", await d.GetStringAsync("/Dashboard"));
-        Assert.Contains("\"12-8-2026\" to \"Corona Earthquake - 12-8-2026\"", _app.Query(db => db.Audit.Single(a => a.Action == "Renamed an incident").Details));
+        await PostAsync(admin, "/Admin/Incidents", "Rename", new() { ["id"] = id.ToString(), ["name"] = "2026-12-08 Corona Earthquake" });
+        Assert.Contains("2026-12-08 Corona Earthquake", await d.GetStringAsync("/Dashboard"));
+        Assert.Contains("\"2026-12-08 Incident\" to \"2026-12-08 Corona Earthquake\"", _app.Query(db => db.Audit.Single(a => a.Action == "Renamed an incident").Details));
+    }
+
+    [Theory(DisplayName = "Admin incidents: a name that does not start with a year-month-day date is refused and the old name stays")]
+    [InlineData("Corona Earthquake")]
+    [InlineData("12-8-2026 Corona Earthquake")]
+    [InlineData("2026-12-8 Corona Earthquake")]
+    [InlineData("2026-13-45 Corona Earthquake")]
+    [InlineData("2026-12-08Corona Earthquake")]
+    [InlineData("Corona Earthquake 2026-12-08")]
+    public async Task Rename_Incident_RequiresDateFirst(string bad)
+    {
+        var d = await DispatcherAsync();
+        await EocApp.SubmitAsync(d, ("SiteId", Chavez.ToString()));
+        var id = _app.Query(db => db.Incidents.Single().Id);
+        var admin = await AdminAsync();
+        await PostAsync(admin, "/Admin/Incidents", "Rename", new() { ["id"] = id.ToString(), ["name"] = bad });
+        Assert.Equal("2026-12-08 Incident", _app.Query(db => db.Incidents.Single().Name));
+        Assert.Empty(_app.Query(db => db.Audit.Where(a => a.Action == "Renamed an incident").ToList()));
+    }
+
+    [Fact(DisplayName = "Admin incidents: the date alone, or a different date with any words after it, is accepted")]
+    public async Task Rename_Incident_AcceptsDateFormats()
+    {
+        var d = await DispatcherAsync();
+        await EocApp.SubmitAsync(d, ("SiteId", Chavez.ToString()));
+        var id = _app.Query(db => db.Incidents.Single().Id);
+        var admin = await AdminAsync();
+        await PostAsync(admin, "/Admin/Incidents", "Rename", new() { ["id"] = id.ToString(), ["name"] = "2026-12-07" });
+        Assert.Equal("2026-12-07", _app.Query(db => db.Incidents.Single().Name));
+        await PostAsync(admin, "/Admin/Incidents", "Rename", new() { ["id"] = id.ToString(), ["name"] = "2026-12-07 Wilderness fire - Zone 3" });
+        Assert.Equal("2026-12-07 Wilderness fire - Zone 3", _app.Query(db => db.Incidents.Single().Name));
+    }
+
+    [Fact(DisplayName = "Admin incidents: the printable report lists every report oldest first, grouped by zone and then by school name")]
+    public async Task IncidentReport_OrderedByZoneSiteThenTime()
+    {
+        var zone2 = await DispatcherAsync();
+        await EocApp.SubmitAsync(zone2, ("SiteId", Cns.ToString()), ("DispatchNotes", "cns call"));
+        var zone1 = _app.NewBrowser();   // signs in after the incident has started, so there is no name to confirm again
+        await EocApp.SetupAsync(zone1, "Sam Roe", 1, 1);
+        _app.Clock.Advance(TimeSpan.FromMinutes(5));
+        await EocApp.SubmitAsync(zone2, ("SiteId", Chavez.ToString()), ("DispatchNotes", "chavez first call"), ("Trapped", "true"));
+        _app.Clock.Advance(TimeSpan.FromMinutes(5));
+        await EocApp.SubmitAsync(zone1, ("SiteId", "4"), ("DispatchNotes", "garretson call"));
+        _app.Clock.Advance(TimeSpan.FromMinutes(5));
+        await EocApp.SubmitAsync(zone2, ("SiteId", Chavez.ToString()), ("DispatchNotes", "chavez second call"));
+        var id = _app.Query(db => db.Incidents.Single().Id);
+
+        var admin = await AdminAsync();
+        var html = WebUtility.HtmlDecode(await admin.GetStringAsync($"/Admin/IncidentReport?id={id}"));
+
+        int At(string s) { var i = html.IndexOf(s, StringComparison.Ordinal); Assert.True(i >= 0, $"'{s}' missing from the report"); return i; }
+        Assert.True(At("garretson call") < At("chavez first call"));         // zone 1 comes before zone 2, though it reported later
+        Assert.True(At("chavez first call") < At("chavez second call"));     // oldest report first
+        Assert.True(At("chavez second call") < At("cns call"));              // Chavez before CNS, though CNS reported first
+        Assert.Contains("2026-12-08 Incident", html);
+        Assert.Contains("Not heard from", html);
+        Assert.Contains("Anyone trapped", html);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/Admin/IncidentReport?id=9999")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await _app.NewBrowser().GetAsync($"/Admin/IncidentReport?id={id}")).StatusCode); // needs the admin name first
+    }
+
+    [Fact(DisplayName = "Admin incidents: every incident has an Export / print link")]
+    public async Task IncidentList_HasExportLink()
+    {
+        var d = await DispatcherAsync();
+        await EocApp.SubmitAsync(d, ("SiteId", Chavez.ToString()));
+        var id = _app.Query(db => db.Incidents.Single().Id);
+        var admin = await AdminAsync();
+        Assert.Contains($"/Admin/IncidentReport?id={id}", await admin.GetStringAsync("/Admin/Incidents"));
     }
 
     [Fact(DisplayName = "Admin incidents: closing an incident means the next report starts a new one")]

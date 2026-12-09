@@ -48,8 +48,8 @@ public class IncidentPolicyTests
         Assert.False(IncidentPolicy.IsActive(incident, Now, 2));
     }
 
-    [Fact(DisplayName = "Incidents: the default name is the date, like 12-8-2026")]
-    public void DefaultName_IsDate() => Assert.Equal("12-8-2026", IncidentPolicy.DefaultName(new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero)));
+    [Fact(DisplayName = "Incidents: the default name starts with the date so names sort in date order, like 2026-12-08 Incident")]
+    public void DefaultName_IsDate() => Assert.Equal("2026-12-08 Incident", IncidentPolicy.DefaultName(new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero)));
 
     [Fact(DisplayName = "Dispatcher label: Dispatcher 1 covering a Zone 4 site reads D1-Z4")]
     public void Label_Format() => Assert.Equal("D1-Z4", IncidentPolicy.Label(1, 4));

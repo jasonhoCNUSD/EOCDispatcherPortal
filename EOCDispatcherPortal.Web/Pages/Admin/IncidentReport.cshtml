@@ -1,0 +1,81 @@
+@page
+@model EOCDispatcherPortal.Web.Pages.Admin.IncidentReportModel
+@using EOCDispatcherPortal.Web.Pages
+@using EOCDispatcherPortal.Web.Pages.Admin
+@{
+    Layout = "_PopupLayout";
+    ViewData["Title"] = Model.Incident.Name;
+}
+<div class="report">
+    <div class="report-toolbar no-print">
+        <button type="button" class="btn" onclick="window.print()">Print or save as PDF</button>
+        <span>In the print window, choose <b>Save as PDF</b> as the printer.</span>
+        <a class="btn btn-secondary btn-small" href="/Admin/Incidents">Back to incidents</a>
+    </div>
+
+    <h1>@Model.Incident.Name</h1>
+    <p class="report-sub">
+        Started @IncidentReportModel.LocalFull(Model.Incident.StartedUtc)
+        @if (Model.Incident.ClosedUtc is { } closed) { <text> · Closed @IncidentReportModel.LocalFull(closed)</text> }
+        else { <text> · Last report @IncidentReportModel.LocalFull(Model.Incident.LastEntryUtc)</text> }
+        <br />@Model.ReportCount report@(Model.ReportCount == 1 ? "" : "s") from @Model.Zones.Sum(z => z.Sites.Count) site@(Model.Zones.Sum(z => z.Sites.Count) == 1 ? "" : "s")
+        · @Model.NotHeardFrom.Count not heard from · printed @IncidentReportModel.LocalFull(DateTime.UtcNow)
+    </p>
+
+    <table class="report-summary">
+        <tr>
+            <th>Final status</th>
+            @foreach (var (status, count) in Model.FinalCounts) { <td><span class="status-badge @DashboardModel.StatusClass(status)">@status</span> @count</td> }
+        </tr>
+    </table>
+
+    @if (Model.Zones.Count == 0)
+    {
+        <p>No reports were filed in this incident.</p>
+    }
+    @foreach (var zone in Model.Zones)
+    {
+        <section class="report-zone">
+            <h2>Zone @zone.Zone <small>(@zone.Sites.Count site@(zone.Sites.Count == 1 ? "" : "s"))</small></h2>
+            @foreach (var site in zone.Sites)
+            {
+                <article class="report-site">
+                    <h3>
+                        @site.Name
+                        <span class="status-badge @DashboardModel.StatusClass(site.FinalStatus)">@site.FinalStatus</span>
+                        @if (site.Triage is { } t && (t.AssignedTo is not null || t.AssignedIndividual is not null))
+                        {
+                            <span class="report-assign">Assigned to @(t.AssignedTo ?? "—")@(t.AssignedIndividual is null ? "" : " · " + t.AssignedIndividual)</span>
+                        }
+                    </h3>
+                    @if (site.Triage?.Notes is { } notes) { <div class="report-triage"><b>Triage notes:</b> @notes</div> }
+                    @foreach (var line in site.Lines)
+                    {
+                        var e = line.Entry;
+                        <div class="report-entry">
+                            <div class="report-entry-head">
+                                <b>@IncidentReportModel.Local(e.SubmittedUtc)</b> · @e.ReportType · @e.DispatcherLabel @e.DispatcherName ·
+                                <span class="status-badge @DashboardModel.StatusClass(line.Status)">@line.Status</span>
+                            </div>
+                            @foreach (var (label, value) in IncidentReportModel.Details(e))
+                            {
+                                <div class="report-detail"><span>@label:</span> @value</div>
+                            }
+                        </div>
+                    }
+                </article>
+            }
+        </section>
+    }
+
+    @if (Model.NotHeardFrom.Count > 0)
+    {
+        <section class="report-zone">
+            <h2>Not heard from <small>(@Model.NotHeardFrom.Count)</small></h2>
+            @foreach (var g in Model.NotHeardFrom.GroupBy(s => s.Zone))
+            {
+                <p class="report-unheard"><b>Zone @g.Key:</b> @string.Join(", ", g.Select(s => s.Name))</p>
+            }
+        </section>
+    }
+</div>

@@ -6,7 +6,7 @@
     static string Dash(string? v) => string.IsNullOrEmpty(v) ? "—" : v;
 }
 <div id="dash-meta" hidden
-     data-incident="@(Model.Incident?.Name ?? "")"
+     data-incident="@(Model.Incident?.Name ?? "")" data-incident-id="@(Model.Incident?.Id.ToString() ?? "")"
      data-state="@(Model.Incident is null ? "none" : Model.IncidentIsCurrent ? "open" : "closed")"
      data-reported="@Model.AllRows.Count" data-total="@(Model.AllRows.Count + Model.NotHeardFrom.Count)"
      data-heard="@Model.AllRows.Count" data-notheard="@Model.NotHeardFrom.Count"></div>
@@ -25,7 +25,22 @@
     }
 </div>
 
-@if (Model.Incident is not null && Model.Rows.Count == 0)
+@if (Model.Team == DashboardModel.WatchTab)
+{
+    <div class="watch-bar">
+        <span>Your watchlist is private to this browser. Click the eye on any site to add or remove it.</span>
+        @if (Model.Watched.Count > 0) { <button type="button" class="btn btn-secondary btn-small" data-action="watch-clear">Clear watchlist</button> }
+    </div>
+    @if (Model.Watched.Count == 0)
+    {
+        <div class="card">Your watchlist is empty. Click the eye icon on a site in any other tab to add it here.</div>
+    }
+    @if (Model.WatchedNotHeard.Any())
+    {
+        <div class="card watch-unheard">Watching, not heard from yet: @string.Join(", ", Model.WatchedNotHeard.Select(s => s.Name))</div>
+    }
+}
+@if (Model.Incident is not null && Model.Rows.Count == 0 && !(Model.Team == DashboardModel.WatchTab && Model.Watched.Count == 0))
 {
     <div class="card">@(Model.AllRows.Count == 0 ? "Nothing has been reported in this incident yet." : "No sites match this tab and these filters.")</div>
 }
@@ -38,6 +53,11 @@
         <div class="row-summary" role="button" tabindex="0" data-action="toggle" aria-label="Show details for @r.Site.Name">
             <span class="caret" aria-hidden="true"></span>
             <partial name="_Summary" model="r" />
+            @{ var watching = Model.Watched.Contains(r.Site.Id); }
+            <button type="button" class="eye@(watching ? " on" : "")" data-action="watch" aria-pressed="@(watching ? "true" : "false")"
+                    title="@(watching ? "Remove from watchlist" : "Add to watchlist")" aria-label="@(watching ? "Remove " + r.Site.Name + " from watchlist" : "Add " + r.Site.Name + " to watchlist")">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3" class="pupil"/></svg>
+            </button>
         </div>
         <div class="row-more">
             <div class="more-main">

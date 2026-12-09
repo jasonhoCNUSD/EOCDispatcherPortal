@@ -19,6 +19,49 @@ public class DashboardTests : IDisposable
 
     private static string[] Order(string html) => Regex.Matches(html, "<h3>([^<]+)</h3>").Select(m => m.Groups[1].Value).ToArray();
 
+    // A fresh browser per call, so its cookie jar does not replace the watchlist cookie sent by hand.
+    private async Task<string> GetWithWatchAsync(HttpClient _, string url, string watch)
+    {
+        var c = _app.NewBrowser();
+        var req = new HttpRequestMessage(HttpMethod.Get, url);
+        req.Headers.Add("Cookie", "eoc_watch=" + Uri.EscapeDataString(watch));   // the page's script writes it the same way
+        return await (await c.SendAsync(req)).Content.ReadAsStringAsync();
+    }
+
+    [Fact(DisplayName = "Dashboard watchlist: the Watchlist tab shows only the sites this browser is watching, and the eye shows which are watched")]
+    public async Task Watchlist_ShowsOnlyWatchedSites()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()));
+        await EocApp.SubmitAsync(c, ("SiteId", Cns.ToString()));
+        await EocApp.SubmitAsync(c, ("SiteId", CoronaHigh.ToString()));
+
+        var html = await GetWithWatchAsync(c, "/Dashboard?Team=_watch", $"{Cns},{CoronaHigh}");
+        Assert.Equal(["CNS", "Corona High"], Order(html).OrderBy(x => x));
+        Assert.Contains(">Watchlist<", html);
+
+        var all = await GetWithWatchAsync(c, "/Dashboard", Cns.ToString());
+        Assert.Equal(3, Order(all).Length);
+        Assert.Single(Regex.Matches(all, "class=\"eye on\""));   // only CNS has a filled-in eye
+    }
+
+    [Fact(DisplayName = "Dashboard watchlist: an empty watchlist explains how to add a site, and the list filters and sorts like the other tabs")]
+    public async Task Watchlist_EmptyAndFilters()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("MajorInjuries", "true"));
+        await EocApp.SubmitAsync(c, ("SiteId", Cns.ToString()));
+
+        var empty = await c.GetStringAsync("/Dashboard?Team=_watch");
+        Assert.Contains("Your watchlist is empty", empty);
+        Assert.Empty(Order(empty));
+
+        var watched = $"{Chavez},{Cns}";
+        Assert.Equal(["Chavez"], Order(await GetWithWatchAsync(c, "/Dashboard?Team=_watch&Status=Immediate", watched)));
+        Assert.Equal(["Chavez", "CNS"], Order(await GetWithWatchAsync(c, "/Dashboard?Team=_watch&Sort=status", watched)));
+        Assert.Contains("Clear watchlist", await GetWithWatchAsync(c, "/Dashboard?Team=_watch", watched));
+    }
+
     [Fact(DisplayName = "Dashboard: shows one row per school with the latest report, and earlier reports behind a chevron")]
     public async Task OneRowPerSchool()
     {
@@ -180,7 +223,7 @@ public class DashboardTests : IDisposable
 
         var html = await c.GetStringAsync("/Dashboard");
         var tabs = Regex.Matches(html, "<label class=\"tab[^\"]*\">.*?</label>", RegexOptions.Singleline).Select(m => Regex.Replace(m.Value, "<[^>]+>", " ")).Select(t => Regex.Replace(t, "\\s+", " ").Trim()).ToArray();
-        Assert.Equal(["All 3 2", "Unassigned 1", "Operations 2 2", "Planning 0", "Logistics 0", "Finance 0"], tabs);
+        Assert.Equal(["All 3 2", "Watchlist 0", "Unassigned 1", "Operations 2 2", "Planning 0", "Logistics 0", "Finance 0"], tabs);
         // The last number is the count of Urgent and Immediate schools in that tab: one Immediate (injuries) and one Urgent (trapped).
     }
 

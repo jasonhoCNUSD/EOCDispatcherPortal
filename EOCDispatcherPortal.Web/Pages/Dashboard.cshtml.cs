@@ -36,12 +36,28 @@ public class DashboardModel(
     public string[] Teams => options.Value.Teams;
     public string[] Statuses => options.Value.Statuses;
 
+    /// <summary>The personal watchlist tab. Each browser keeps its own list of site ids in the <see cref="WatchCookie"/> cookie.</summary>
+    public const string WatchTab = "_watch";
+    public const string WatchCookie = "eoc_watch";
+
+    private HashSet<int>? _watched;
+    /// <summary>The sites this browser is watching (never sent anywhere else; not shared with other dispatchers).</summary>
+    public HashSet<int> Watched => _watched ??= ParseWatch(Request.Cookies[WatchCookie]);
+
+    public static HashSet<int> ParseWatch(string? cookie) =>
+        (cookie ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(p => int.TryParse(p, out var n) ? n : 0).Where(n => n > 0).ToHashSet();
+
+    /// <summary>Sites on the watchlist that have no report in this incident yet.</summary>
+    public IEnumerable<Site> WatchedNotHeard => NotHeardFrom.Where(s => Watched.Contains(s.Id));
+
     /// <summary>The tabs, in order: value, label.</summary>
     public IEnumerable<(string Value, string Label)> Tabs =>
-        new[] { ("", "All"), (Unassigned, "Unassigned") }.Concat(Teams.Select(t => (t, t)));
+        new[] { ("", "All"), (WatchTab, "Watchlist"), (Unassigned, "Unassigned") }.Concat(Teams.Select(t => (t, t)));
 
     private IEnumerable<DashboardRow> InTab(string? team) =>
         string.IsNullOrEmpty(team) ? AllRows
+        : team == WatchTab ? AllRows.Where(r => Watched.Contains(r.Site.Id))
         : team == Unassigned ? AllRows.Where(r => r.Triage?.AssignedTo is null)
         : AllRows.Where(r => r.Triage?.AssignedTo == team);
 

@@ -6,10 +6,9 @@
 }
 <div class="dash-top">
     <div class="dash-info">
-        <h1 class="page-title dash-heading">Dashboard</h1>
+        <h1 class="dash-title"><span id="inc-name">@(Model.Incident?.Name ?? "No reports yet")</span> <small id="inc-state">@(state == "closed" ? "· closed" : "")</small></h1>
         <div class="dash-incident">
-            <strong id="inc-name">@(Model.Incident?.Name ?? "No reports yet")</strong>
-            <span id="inc-state">@(state == "closed" ? "· closed" : "")</span>
+            Dashboard
             @if (Model.Incident is not null) { <span>· <span id="inc-reported">@Model.AllRows.Count</span> of <span id="inc-total">@(Model.AllRows.Count + Model.NotHeardFrom.Count)</span> sites reported</span> }
         </div>
     </div>

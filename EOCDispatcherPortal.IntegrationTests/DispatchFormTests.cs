@@ -175,7 +175,7 @@ public class DispatchFormTests : IDisposable
         await EocApp.SubmitAsync(c, ("SiteId", Cns.ToString()));
         var incidents = _app.Query(db => db.Incidents.ToList());
         Assert.Single(incidents);
-        Assert.Equal("12-8-2026", incidents[0].Name);
+        Assert.Equal("2026-12-08 Incident", incidents[0].Name);
     }
 
     [Fact(DisplayName = "Incidents: more than 2 days of silence starts a new incident and closes the old one")]

@@ -99,6 +99,29 @@ public class DashboardViewsTests(AppServer app) : IClassFixture<AppServer>
         await Expect(row.GetByText("Power is out in the gym")).ToBeHiddenAsync();
     }
 
+    [Fact(DisplayName = "Dashboard watchlist: clicking the eye adds a site to the Watchlist tab, and clicking it again removes it")]
+    public async Task Watchlist_AddAndRemove()
+    {
+        var form = await app.NewDispatcherPageAsync("Watch Tester", 3, 3);
+        await ReportAsync(form, "Eisenhower");
+        await ReportAsync(form, "Anthony");
+
+        var dash = await OpenDashboardAsync();
+        ILocator Row(string name) => dash.Locator(".site-row", new() { HasText = name });
+        await Shots.CaptureAsync(dash, this, "Each school line has a small eye icon at its right end.");
+        await Row("Eisenhower").Locator(".eye").ClickAsync();
+        await Expect(Row("Eisenhower").Locator(".eye.on")).ToBeVisibleAsync();
+
+        await dash.Locator(".tab", new() { HasText = "Watchlist" }).ClickAsync();
+        await Expect(Row("Eisenhower")).ToBeVisibleAsync();
+        await Expect(Row("Anthony")).ToHaveCountAsync(0);
+        await Shots.CaptureAsync(dash, this, "The Watchlist tab shows only the school that was watched.");
+
+        await Row("Eisenhower").Locator(".eye").ClickAsync();            // remove it again, right from the watchlist
+        await Expect(Row("Eisenhower")).ToHaveCountAsync(0);
+        await Expect(dash.Locator(".card", new() { HasText = "Your watchlist is empty" })).ToBeVisibleAsync();
+    }
+
     [Fact(DisplayName = "Dashboard full screen: hides the header so the list gets the whole screen, and can be exited")]
     public async Task FullScreen_HidesHeader()
     {
@@ -131,6 +154,32 @@ public class DashboardViewsTests(AppServer app) : IClassFixture<AppServer>
         await Shots.CaptureAsync(dash, this, "Reopening the dashboard goes back to the Logistics tab in the Detailed view.");
     }
 
+    [Fact(DisplayName = "Dashboard: a new incident clears the status filters, and the incident name is shown as the title at the top")]
+    public async Task NewIncident_ClearsStatusFilters()
+    {
+        var form = await app.NewDispatcherPageAsync("Incident Tester", 2, 2);
+        await ReportAsync(form, "Chavez");
+
+        var dash = await OpenDashboardAsync();
+        await Expect(dash.Locator("h1.dash-title #inc-name")).ToContainTextAsync("Incident");
+        await Shots.CaptureAsync(dash, this, "The incident name is the title at the top of the dashboard.");
+
+        await dash.Locator(".status-pick", new() { HasText = "Urgent" }).ClickAsync();
+        await dash.WaitForURLAsync("**Status=Urgent*");
+        await Expect(dash.Locator("input[name=Status][value=Urgent]")).ToBeCheckedAsync();
+
+        // Same incident: the filter is still there when the dashboard is opened again.
+        await dash.GotoAsync(app.BaseUrl + "/Dashboard");
+        await dash.WaitForURLAsync("**Status=Urgent*");
+
+        // This computer last saw a different incident, as if a new one had started since.
+        await dash.EvaluateAsync("localStorage.setItem('eoc-dash-incident-v1', '0')");
+        await dash.GotoAsync(app.BaseUrl + "/Dashboard");
+        await Expect(dash.Locator("input[name=Status][value=Urgent]")).Not.ToBeCheckedAsync();
+        await Shots.CaptureAsync(dash, this, "After a new incident starts, the status filters are cleared so nothing new is hidden.");
+        Assert.DoesNotContain("Status=", dash.Url);
+    }
+
     [Fact(DisplayName = "Pop-out windows: Not heard from and Heard from open in their own windows and update by themselves")]
     public async Task Popouts_UpdateLive()
     {
@@ -144,6 +193,7 @@ public class DashboardViewsTests(AppServer app) : IClassFixture<AppServer>
         await Expect(heard.Locator(".site-row", new() { HasText = "Harada" })).ToHaveCountAsync(0);
         Assert.Equal(0, await notHeard.Locator("header, .header, .menu-button").CountAsync());
 
+        var heardBefore = (await dash.Locator("#cnt-heard").TextContentAsync())!;
         var form = await app.NewDispatcherPageAsync("Pop Tester", 5, 5);
         await ReportAsync(form, "Harada", ("Trapped", "true"));
 
@@ -153,6 +203,7 @@ public class DashboardViewsTests(AppServer app) : IClassFixture<AppServer>
         await Expect(heard.Locator(".site-row", new() { HasText = "Harada" }).Locator(".status-badge")).ToHaveTextAsync("Urgent");
 
         // The counts on the dashboard buttons follow along too.
-        await Expect(dash.Locator("#cnt-heard")).ToHaveTextAsync("1");
+        // (Other tests report into the same incident, so compare with the count shown before Harada reported.)
+        await Expect(dash.Locator("#cnt-heard")).Not.ToHaveTextAsync(heardBefore);
     }
 }
