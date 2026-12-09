@@ -1,0 +1,163 @@
+using System.Net;
+using System.Text.RegularExpressions;
+
+namespace EOCDispatcherPortal.IntegrationTests;
+
+public class DashboardTests : IDisposable
+{
+    private readonly EocApp _app = new();
+    public void Dispose() => _app.Dispose();
+
+    private const int Chavez = 13, Cns = 14, CoronaHigh = 15;
+
+    private async Task<HttpClient> DispatcherAsync()
+    {
+        var c = _app.NewBrowser();
+        await EocApp.SetupAsync(c, "Pat Lee", 2, 2);
+        return c;
+    }
+
+    private static string[] Order(string html) => Regex.Matches(html, "<h3>([^<]+)</h3>").Select(m => m.Groups[1].Value).ToArray();
+
+    [Fact(DisplayName = "Dashboard: shows one row per school with the latest report, and earlier reports behind a chevron")]
+    public async Task OneRowPerSchool()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("DispatchNotes", "first call"));
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("DispatchNotes", "second call"));
+        var html = await c.GetStringAsync("/Dashboard");
+        Assert.Single(Order(html));
+        Assert.Contains("1 earlier", html);
+        Assert.Contains("second call", html);
+        Assert.Contains("first call", html); // inside the hidden "earlier" section
+        Assert.Contains("class=\"chev\"", html);
+    }
+
+    [Fact(DisplayName = "Dashboard: the most recently reported school is at the top")]
+    public async Task NewestOnTop()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()));
+        _app.Clock.Advance(TimeSpan.FromMinutes(5));
+        await EocApp.SubmitAsync(c, ("SiteId", Cns.ToString()));
+        Assert.Equal(["CNS", "Chavez"], Order(await c.GetStringAsync("/Dashboard")));
+        Assert.Equal(["Chavez", "CNS"], Order(await c.GetStringAsync("/Dashboard?Dir=asc")));
+    }
+
+    [Fact(DisplayName = "Dashboard: schools that have not reported yet are listed separately")]
+    public async Task NotHeardFrom()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()));
+        var html = await c.GetStringAsync("/Dashboard");
+        Assert.Contains("Not heard from yet (57)", html);
+    }
+
+    [Fact(DisplayName = "Status: major injuries show as Immediate even when other Urgent conditions are present")]
+    public async Task Status_InjuriesImmediate()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("MajorInjuries", "true"), ("Trapped", "true"));
+        Assert.Contains("st-immediate\">Immediate", await c.GetStringAsync("/Dashboard"));
+    }
+
+    [Fact(DisplayName = "Status: a later update that clears the problem lowers the status")]
+    public async Task Status_FollowsLatestReport()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("Trapped", "true"));
+        Assert.Contains("st-urgent\">Urgent", await c.GetStringAsync("/Dashboard"));
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("Trapped", "false"));
+        Assert.Contains("st-noaction\">No Action", await c.GetStringAsync("/Dashboard"));
+    }
+
+    [Fact(DisplayName = "Dashboard filters: show only the statuses that were ticked")]
+    public async Task Filter_ByStatus()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("MajorInjuries", "true"));
+        await EocApp.SubmitAsync(c, ("SiteId", Cns.ToString()), ("Trapped", "true"));
+        await EocApp.SubmitAsync(c, ("SiteId", CoronaHigh.ToString()));
+        Assert.Equal(["Chavez"], Order(await c.GetStringAsync("/Dashboard?Status=Immediate")));
+        Assert.Equal(2, Order(await c.GetStringAsync("/Dashboard?Status=Immediate&Status=Urgent")).Length);
+        Assert.Equal(3, Order(await c.GetStringAsync("/Dashboard")).Length);
+    }
+
+    [Fact(DisplayName = "Dashboard sorting: by status puts the most severe first, and the order can be flipped")]
+    public async Task Sort_ByStatus()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", CoronaHigh.ToString()));
+        _app.Clock.Advance(TimeSpan.FromMinutes(1));
+        await EocApp.SubmitAsync(c, ("SiteId", Cns.ToString()), ("Trapped", "true"));
+        _app.Clock.Advance(TimeSpan.FromMinutes(1));
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("MajorInjuries", "true"));
+        Assert.Equal(["Chavez", "CNS", "Corona High"], Order(await c.GetStringAsync("/Dashboard?Sort=status")));
+        Assert.Equal(["Corona High", "CNS", "Chavez"], Order(await c.GetStringAsync("/Dashboard?Sort=status&Dir=asc")));
+    }
+
+    private async Task<HttpResponseMessage> TriageAsync(HttpClient c, int siteId, string team, string person, string notes)
+    {
+        var token = await EocApp.TokenAsync(c, "/Dashboard");
+        var req = new HttpRequestMessage(HttpMethod.Post, "/Dashboard?handler=Triage")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["siteId"] = siteId.ToString(), ["assignedTo"] = team, ["assignedIndividual"] = person, ["notes"] = notes }),
+        };
+        req.Headers.Add("RequestVerificationToken", token);
+        return await c.SendAsync(req);
+    }
+
+    [Fact(DisplayName = "Triage: a team, a person and notes can be added to a school, and show on the dashboard")]
+    public async Task Triage_SavesAndShows()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()));
+        Assert.Equal(HttpStatusCode.NoContent, (await TriageAsync(c, Chavez, "Logistics", "Sam Roe", "Send water")).StatusCode);
+        var html = await c.GetStringAsync("/Dashboard");
+        Assert.Contains("Logistics", html);
+        Assert.Contains("Sam Roe", html);
+        Assert.Contains("Send water", html);
+    }
+
+    [Fact(DisplayName = "Triage: a team that is not in the settings list is ignored")]
+    public async Task Triage_UnknownTeamIgnored()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()));
+        await TriageAsync(c, Chavez, "Made Up Team", "", "");
+        Assert.Null(_app.Query(db => db.Triage.Single().AssignedTo));
+    }
+
+    [Fact(DisplayName = "Dashboard filters: show only schools assigned to one team, or only unassigned ones")]
+    public async Task Filter_ByTeam()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()));
+        await EocApp.SubmitAsync(c, ("SiteId", Cns.ToString()));
+        await TriageAsync(c, Chavez, "Operations", "", "");
+        Assert.Equal(["Chavez"], Order(await c.GetStringAsync("/Dashboard?Team=Operations")));
+        Assert.Equal(["CNS"], Order(await c.GetStringAsync("/Dashboard?Team=_none")));
+        Assert.Empty(Order(await c.GetStringAsync("/Dashboard?Team=Finance")));
+    }
+
+    [Fact(DisplayName = "Triage: adding triage notes never changes what the dispatcher reported")]
+    public async Task Triage_DoesNotTouchReports()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("DispatchNotes", "original"));
+        await TriageAsync(c, Chavez, "Planning", "A", "note");
+        await TriageAsync(c, Chavez, "Finance", "B", "note 2");
+        Assert.Equal("original", _app.Query(db => db.Entries.Single().DispatchNotes));
+        Assert.Equal(1, _app.Query(db => db.Triage.Count()));
+    }
+
+    [Fact(DisplayName = "Dashboard: the live-update page script and SignalR hub are served")]
+    public async Task Live_Wiring()
+    {
+        var c = await DispatcherAsync();
+        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/lib/signalr/signalr.min.js")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/js/dashboard.js")).StatusCode);
+        var neg = await c.PostAsync("/hubs/dashboard/negotiate?negotiateVersion=1", null);
+        Assert.Equal(HttpStatusCode.OK, neg.StatusCode);
+    }
+}

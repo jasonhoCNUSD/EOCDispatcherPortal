@@ -1,2 +1,7 @@
 ## Unreleased
+- New dispatcher form: a dispatcher sets up once (name, Dispatcher 1-5, zones) and the school list shows only those zones. The injury, trapped and evacuation follow-up questions appear only when the answer calls for them.
+- Reports are saved as Initial or Update automatically, never edited, and a school's last report can be copied into a new one.
+- New live dashboard: one row per school with its latest report and an automatic status (Immediate, Urgent, Delayed, No Action), earlier reports behind a chevron, new reports appearing by themselves, and a "new submission received" notice instead of the list jumping when someone is scrolled down.
+- Dashboard filters (assigned team, status) and sorting (time submitted, status); triage team, person and notes can be added to a school.
+- Incidents: reports group by day automatically; a new incident starts after 2 days of silence (closing and reopening by an admin comes with the admin pages).
 

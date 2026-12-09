@@ -4,7 +4,18 @@
     "web": { "project": "EOCDispatcherPortal.Web", "site": "EOCDispatcherPortal", "path": "/",    "healthPath": "/health" }
   },
   "databases": {},
-  "manualSteps": [],
+  "manualSteps": [
+    {
+      "id": "eoc-data-folder",
+      "text": "Create the folder <installRoot>\\data (for example C:\\Sites\\EOCDispatcherPortal\\data) and give the web app's service account Modify permission on it. The app keeps its SQLite database (eoc.db) there, outside the release folders, so a new release or a rollback never replaces it. Include this folder in the server's backups.",
+      "addedIn": "next"
+    },
+    {
+      "id": "iis-websocket",
+      "text": "In Windows Server Manager, add the IIS role feature 'WebSocket Protocol' (Web Server > Application Development). Without it the dashboard still works but live updates fall back to slower polling.",
+      "addedIn": "next"
+    }
+  ],
   "environments": {
     "Staging": {
       "installRoot": "C:\\Sites\\EOCDispatcherPortal",

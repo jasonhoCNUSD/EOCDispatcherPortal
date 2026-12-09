@@ -1,0 +1,59 @@
+@page
+@model EOCDispatcherPortal.Web.Pages.DashboardModel
+@{ ViewData["Title"] = "Dashboard"; }
+<div class="dash-head">
+    <div class="page-header">
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">
+            @if (Model.Incident is null) { <text>No reports yet.</text> }
+            else
+            {
+                <strong>@Model.Incident.Name</strong>
+                @if (!Model.IncidentIsCurrent) { <text> · closed</text> }
+                <text> · @Model.AllRows.Count of @(Model.AllRows.Count + Model.NotHeardFrom.Count) sites reported</text>
+            }
+        </p>
+    </div>
+    <span class="conn" id="conn">connecting…</span>
+</div>
+
+<div class="new-bar" id="new-bar" hidden role="status"></div>
+
+<form method="get" class="card filters" id="filters">
+    <label>Assigned to
+        <select name="Team">
+            <option value="">Everyone</option>
+            <option value="@EOCDispatcherPortal.Web.Pages.DashboardModel.Unassigned" selected="@(Model.Team == EOCDispatcherPortal.Web.Pages.DashboardModel.Unassigned)">Unassigned</option>
+            @foreach (var t in Model.Teams) { <option value="@t" selected="@(Model.Team == t)">@t</option> }
+        </select>
+    </label>
+    <fieldset>
+        <legend>Status</legend>
+        @foreach (var s in Model.Statuses.Reverse())
+        {
+            <label class="status-pick @EOCDispatcherPortal.Web.Pages.DashboardModel.StatusClass(s)"><input type="checkbox" name="Status" value="@s" checked="@Model.Status.Contains(s)" /> @s</label>
+        }
+    </fieldset>
+    <label>Sort by
+        <select name="Sort">
+            <option value="time" selected="@(Model.Sort == "time")">Time submitted</option>
+            <option value="status" selected="@(Model.Sort == "status")">Status</option>
+        </select>
+    </label>
+    <label>Order
+        <select name="Dir">
+            <option value="desc" selected="@(Model.Dir != "asc")">Newest / most severe first</option>
+            <option value="asc" selected="@(Model.Dir == "asc")">Oldest / least severe first</option>
+        </select>
+    </label>
+    <a href="/Dashboard" class="btn btn-secondary btn-small">Clear</a>
+</form>
+
+<div id="rows">
+    <partial name="_Rows" model="Model" />
+</div>
+@Html.AntiForgeryToken()
+@section Scripts {
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

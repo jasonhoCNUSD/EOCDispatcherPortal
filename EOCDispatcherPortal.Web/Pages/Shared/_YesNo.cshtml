@@ -1,0 +1,8 @@
+@model (string Name, string Label, bool? Value)
+<div class="field">
+    <span class="label">@Model.Label</span>
+    <div class="choices" role="radiogroup">
+        <label class="choice"><input type="radio" name="Input.@Model.Name" value="true" checked="@(Model.Value == true)" /><span>Yes</span></label>
+        <label class="choice"><input type="radio" name="Input.@Model.Name" value="false" checked="@(Model.Value == false)" /><span>No</span></label>
+    </div>
+</div>

@@ -8,7 +8,13 @@ the rules plus this project's specific facts).
 
 # EOCDispatcherPortal
 
-[One-paragraph summary of what this project does and who it's for.]
+A standalone Razor Pages web app for the CNUSD Emergency Operations Center (EOC). Radio dispatchers (five seats, Dispatcher 1-5, each normally covering Zone 1-5) take status reports from about 58 schools and sites over the radio and type them into a form. Reports are append-only and are grouped into incidents (a new incident starts when an admin closes the last one, or after more than 2 days with no reports). A live dashboard shows one row per site with its latest report (earlier reports behind a chevron), an automatic status (No Action, Delayed, Urgent, Immediate) set by rules in `appsettings.json`, and editable triage fields (Assigned To, Assigned Individual, Notes) with filtering and sorting. There is no sign-in. It runs on a local IIS server (for example `http://do-eoc`) that must keep working with the internet down, so every script and style is served from the app itself (no CDN).
+
+**How the code is laid out** (`EOCDispatcherPortal.Web`): `Data/` (EF Core entities, `EocDbContext`, the seeded school list, migrations), `Services/` (`IncidentPolicy` for the incident rules, `IncidentService`, `EntryService` for saving a report, `StatusEvaluator` for the status rules, `DispatcherSession` for the cookie), `Hubs/DashboardHub` (SignalR), `Pages/` (`Index` = the dispatcher form, `Dispatch/Setup` = name, seat and zones, `Dashboard`), `wwwroot/js` (`form.js` branching, `dashboard.js` live updates) and `wwwroot/lib/signalr` (the SignalR browser client, copied in so it works offline).
+
+**Settings in `appsettings.json` (section `Eoc`).** `DatabasePath` is the SQLite file, different per environment (kept under `Eoc`, not `ConnectionStrings`, because the shared settings checker applies SQL Server rules to `ConnectionStrings`). The rest are the same in every environment, so they live in the base file: `Zones` (add a number to add a zone; dispatcher N defaults to zone N), `NewIncidentAfterDays`, `Teams` (the Assigned To list), `Statuses` (least to most severe) and `StatusRules`. A status rule is a status plus conditions that must all be true; when several rules match, the most severe status wins (so major injuries = Immediate beats any Urgent). `Delayed` has no rule yet: the owner will supply it. The schools and which zone each is in are data (the `Sites` table), seeded by the first migration and meant to be edited in an admin page (not built yet).
+
+**Reports are append-only.** `EocDbContext` refuses to save a change to or deletion of a `StatusEntry`. Anything editable (assignment, notes) lives in `SiteTriage`, one row per site per incident.
 
 ## AI Development Standards
 
@@ -17,13 +23,12 @@ This project follows CNUSD's AI-Assisted Development Standards
 lives there — this section states the project-specific facts and the rules that apply to every
 change here.
 
-**Approved stack for this project:** [list only what this project actually uses, e.g. "ASP.NET
-Core Razor Pages UI, MS SQL Server via EF Core, OIDC via Entra ID, PowerShell for deploy scripts."
-Delete stack lines this project doesn't use.]
+**Approved stack for this project:** ASP.NET Core Razor Pages UI (.NET 10), SignalR for live dashboard updates (browser client copied into `wwwroot/lib`), SQLite via EF Core (see the exception below), no sign-in, Serilog, PowerShell for deploy scripts.
 
 **Approved Exceptions** (deviations from the standard stack — add a dated entry whenever one is
 needed, don't deviate silently):
-- [none yet]
+- 2026-12-08 (owner: Jason Ho): **SQLite instead of SQL Server.** The EOC server is a small local IIS box that must work offline and holds little data (about 100 incidents a year), so a single database file is simpler than running SQL Server. Consequences: (1) the app creates its data folder and **applies its own EF migrations on startup**, because the shared installer only knows how to run migrations against SQL Server; (2) `_framework/deploy/app-manifest.json` has no `databases` entry, and a `manualSteps` entry asks the installer to give the app's account write access to the data folder; (3) the database file is never copied between environments.
+- 2026-12-08 (owner: Jason Ho): **No sign-in.** Anyone on the EOC network can open the form and dashboard; dispatchers type their name. This is deliberate (nothing may slow a dispatcher down in an emergency). Reports cannot be edited or deleted, which is what keeps this safe. A shared admin password is planned for the admin pages (not built yet).
 
 **Branching:** `main` is always releasable, no direct pushes. `feature/*`/`fix/*` branch off
 `main` via PR. `release/<version>` branches cut from `main` to stabilize a release; RC tags
