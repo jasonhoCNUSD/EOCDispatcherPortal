@@ -1,0 +1,16 @@
+@page
+@model EOCDispatcherPortal.Web.Pages.Admin.EnterModel
+@{ ViewData["Title"] = "Admin"; ViewData["HideMenu"] = true; }
+<div class="page-header">
+    <h1 class="page-title">Admin</h1>
+    <p class="page-subtitle">These pages change the school list and incidents. Type your name so changes can be traced. There is no password.</p>
+</div>
+@if (Model.Error is not null) { <div class="notice notice-warn">@Model.Error</div> }
+<form method="post" class="card form-card">
+    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+    <div class="field">
+        <label for="Name">Your full name</label>
+        <input type="text" id="Name" name="Name" value="@Model.Name" maxlength="100" autocomplete="name" autofocus />
+    </div>
+    <button class="btn" type="submit">Continue</button>
+</form>

@@ -1,0 +1,42 @@
+@page
+@model EOCDispatcherPortal.Web.Pages.Admin.SitesModel
+@{ ViewData["Title"] = "Schools & sites"; }
+<partial name="_AdminNav" />
+<div class="page-header">
+    <h1 class="page-title">Schools &amp; sites</h1>
+    <p class="page-subtitle">Renaming or moving a school applies from now on. Earlier reports keep the name they were taken under. A hidden site disappears from the dispatch form but its reports stay on the dashboard. Sites cannot be deleted.</p>
+</div>
+@if (Model.Message is not null) { <div class="notice notice-ok">@Model.Message</div> }
+@if (Model.Error is not null) { <div class="notice notice-warn">@Model.Error</div> }
+
+<form method="post" asp-page-handler="Add" class="card site-add">
+    <strong>Add a site</strong>
+    <input type="text" name="name" placeholder="Name" maxlength="100" aria-label="New site name" />
+    <select name="zone" aria-label="Zone">
+        @foreach (var z in Model.Zones) { <option value="@z">Zone @z</option> }
+    </select>
+    <button class="btn btn-small" type="submit">Add</button>
+</form>
+
+<div class="card">
+    <table class="admin-table">
+        <tbody>
+        @foreach (var s in Model.Sites)
+        {
+            <tr class="@(s.IsActive ? "" : "hidden-site")" data-site="@s.Id">
+                <td colspan="4">
+                    <form method="post" asp-page-handler="Save" class="site-edit">
+                        <input type="hidden" name="id" value="@s.Id" />
+                        <input type="text" name="name" value="@s.Name" maxlength="100" aria-label="Name of site @s.Id" />
+                        <select name="zone" aria-label="Zone of @s.Name">
+                            @foreach (var z in Model.Zones) { <option value="@z" selected="@(z == s.Zone)">Zone @z</option> }
+                        </select>
+                        <label class="inline-check"><input type="checkbox" name="active" value="true" checked="@s.IsActive" /> Shown</label>
+                        <button class="btn btn-secondary btn-small" type="submit">Save</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

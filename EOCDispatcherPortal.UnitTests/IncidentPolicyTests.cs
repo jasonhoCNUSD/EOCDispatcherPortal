@@ -32,6 +32,22 @@ public class IncidentPolicyTests
         Assert.False(IncidentPolicy.IsActive(incident, Now, 2));
     }
 
+    [Fact(DisplayName = "Incidents: an incident reopened by an admin is active again even if its last report is old")]
+    public void Reopened_IsActiveAgain()
+    {
+        var incident = Open(Now.AddDays(-9));
+        incident.ReopenedUtc = Now.AddMinutes(-1);
+        Assert.True(IncidentPolicy.IsActive(incident, Now, 2));
+    }
+
+    [Fact(DisplayName = "Incidents: an old reopening does not keep an incident alive past 2 days of silence")]
+    public void OldReopening_DoesNotKeepItAlive()
+    {
+        var incident = Open(Now.AddDays(-9));
+        incident.ReopenedUtc = Now.AddDays(-5);
+        Assert.False(IncidentPolicy.IsActive(incident, Now, 2));
+    }
+
     [Fact(DisplayName = "Incidents: the default name is the date, like 12-8-2026")]
     public void DefaultName_IsDate() => Assert.Equal("12-8-2026", IncidentPolicy.DefaultName(new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero)));
 

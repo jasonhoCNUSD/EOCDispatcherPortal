@@ -36,6 +36,18 @@ public class AppendOnlyTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => _db.SaveChanges());
     }
 
+    [Fact(DisplayName = "Audit trail: a saved audit line can never be edited or deleted")]
+    public void Audit_IsAppendOnly()
+    {
+        _db.Audit.Add(new AuditEntry { AtUtc = DateTime.UtcNow, Actor = "a", Action = "x", Details = "" });
+        _db.SaveChanges();
+        _db.Audit.First().Details = "changed";
+        Assert.Throws<InvalidOperationException>(() => _db.SaveChanges());
+        _db.ChangeTracker.Clear();
+        _db.Audit.Remove(_db.Audit.First());
+        Assert.Throws<InvalidOperationException>(() => _db.SaveChanges());
+    }
+
     [Fact(DisplayName = "Schools: the starting list has 58 sites across Zones 1 to 5")]
     public void SeedList_IsLoaded()
     {

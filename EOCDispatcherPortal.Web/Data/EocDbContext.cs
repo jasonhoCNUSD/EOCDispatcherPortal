@@ -8,6 +8,7 @@ public class EocDbContext(DbContextOptions<EocDbContext> options) : DbContext(op
     public DbSet<Incident> Incidents => Set<Incident>();
     public DbSet<StatusEntry> Entries => Set<StatusEntry>();
     public DbSet<SiteTriage> Triage => Set<SiteTriage>();
+    public DbSet<AuditEntry> Audit => Set<AuditEntry>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -30,6 +31,13 @@ public class EocDbContext(DbContextOptions<EocDbContext> options) : DbContext(op
             e.HasOne(x => x.Incident).WithMany().HasForeignKey(x => x.IncidentId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Site).WithMany().HasForeignKey(x => x.SiteId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.IncidentId, x.SiteId, x.SubmittedUtc });
+        });
+        b.Entity<AuditEntry>(e =>
+        {
+            e.Property(x => x.Actor).HasMaxLength(100);
+            e.Property(x => x.Action).HasMaxLength(100);
+            e.Property(x => x.Details).HasMaxLength(1000);
+            e.HasIndex(x => x.AtUtc);
         });
         b.Entity<SiteTriage>(e =>
         {
@@ -57,5 +65,7 @@ public class EocDbContext(DbContextOptions<EocDbContext> options) : DbContext(op
     {
         if (ChangeTracker.Entries<StatusEntry>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Status entries are append-only and cannot be changed or deleted.");
+        if (ChangeTracker.Entries<AuditEntry>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("The audit trail is append-only and cannot be changed or deleted.");
     }
 }

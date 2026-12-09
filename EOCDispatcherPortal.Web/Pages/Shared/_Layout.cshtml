@@ -26,7 +26,11 @@
             </div>
         </div>
         <div class="header-right">
-            @if (me is not null)
+            @if (ViewData["AdminName"] is string adminName)
+            {
+                <span class="who">Admin · @adminName</span>
+            }
+            else if (me is not null)
             {
                 <span class="who">D@(me.Seat) · @me.Name · Zone@(me.Zones.Count > 1 ? "s" : "") @string.Join(", ", me.Zones.Order())<a href="/Dispatch/Setup">Change</a></span>
             }

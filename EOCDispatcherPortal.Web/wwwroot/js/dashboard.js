@@ -5,7 +5,7 @@
     var rows = document.getElementById('rows');
     var bar = document.getElementById('new-bar');
     var conn = document.getElementById('conn');
-    var pendingEntries = 0, pendingOther = false, lastSelfSave = 0;
+    var pendingEntries = 0, pendingOther = false, lastSelfSave = 0, needsReload = false;
     var open = { history: {}, triage: {} };   // what the person had expanded, kept across refreshes
 
     function busy() {
@@ -36,6 +36,7 @@
         bar.hidden = false;
     }
     function refresh() {
+        if (needsReload) { location.reload(); return Promise.resolve(); } // an incident was renamed, closed or reopened: the page heading changed too
         rememberOpen();
         var q = new URLSearchParams(location.search);
         q.set('handler', 'Rows');
@@ -93,6 +94,7 @@
 
     var hub = new signalR.HubConnectionBuilder().withUrl('/hubs/dashboard').withAutomaticReconnect().build();
     hub.on('EntryAdded', function () { changed(true); });
+    hub.on('IncidentChanged', function () { needsReload = true; changed(false); });
     hub.on('TriageChanged', function () { if (Date.now() - lastSelfSave > 3000) changed(false); });
     hub.onreconnecting(function () { conn.textContent = 'reconnecting…'; conn.className = 'conn down'; });
     hub.onreconnected(function () { conn.textContent = 'live'; conn.className = 'conn live'; changed(true); });

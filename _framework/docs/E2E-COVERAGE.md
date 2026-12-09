@@ -1,4 +1,7 @@
 ## Unreleased
+- New admin pages at /Admin (not linked from anywhere). They ask for your name first, with no password, and every change is recorded in an audit trail page with that name.
+- Admin: add, rename, move to another zone, and hide or show schools and sites (they cannot be deleted; a hidden school's reports stay on the dashboard). Dispatchers see changes on their next page load.
+- Admin: rename, close and reopen incidents. Closing means the next report starts a new incident; only the newest incident can be reopened, and a reopened incident takes reports again even days later.
 - The header shows the white CNUSD logo, which reads better on the dark blue header.
 - Navigation: the top navigation links are gone. The form has a menu icon at the top right that opens a Dashboard link; the dashboard (still at /Dashboard) shows no menu and no link back to the form, so jumping to the form means typing its address (the per-row Update button is the one exception).
 - Dispatcher checklist: a show/hide panel on the form lists the dispatcher's schools with tick boxes and a notes box. It is private to that browser, survives a refresh or an accidental close, ticks a school automatically after its report is submitted, and the Clear list button empties it (it also empties itself after 24 hours). Each school has its own note box, general notes sit at the bottom, and Pop out opens the checklist in its own small window that stays in step with the form page.

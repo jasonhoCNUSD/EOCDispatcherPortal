@@ -1,0 +1,25 @@
+@page
+@model EOCDispatcherPortal.Web.Pages.Admin.AuditModel
+@{ ViewData["Title"] = "Audit trail"; }
+<partial name="_AdminNav" />
+<div class="page-header">
+    <h1 class="page-title">Audit trail</h1>
+    <p class="page-subtitle">The most recent @EOCDispatcherPortal.Web.Pages.Admin.AuditModel.Limit changes made on the admin pages, newest first. This list cannot be edited.</p>
+</div>
+<div class="card">
+    <table class="admin-table audit-table">
+        <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>
+        <tbody>
+        @foreach (var a in Model.Entries)
+        {
+            <tr>
+                <td>@DateTime.SpecifyKind(a.AtUtc, DateTimeKind.Utc).ToLocalTime().ToString("M/d/yyyy h:mm:ss tt")</td>
+                <td>@a.Actor</td>
+                <td>@a.Action</td>
+                <td>@a.Details</td>
+            </tr>
+        }
+        @if (Model.Entries.Count == 0) { <tr><td colspan="4">Nothing recorded yet.</td></tr> }
+        </tbody>
+    </table>
+</div>

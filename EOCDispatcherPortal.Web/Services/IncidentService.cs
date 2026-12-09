@@ -25,7 +25,7 @@ public class IncidentService(EocDbContext db, IOptions<EocOptions> options, Time
         if (IncidentPolicy.IsActive(latest, now.UtcDateTime, Gap)) return latest!;
 
         // An incident nobody closed that has gone quiet is closed automatically, as of its last report.
-        if (latest is { ClosedUtc: null }) latest.ClosedUtc = latest.LastEntryUtc;
+        if (latest is { ClosedUtc: null }) latest.ClosedUtc = IncidentPolicy.LastActivity(latest);
 
         var incident = new Incident
         {

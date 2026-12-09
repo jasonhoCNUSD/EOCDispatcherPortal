@@ -9,7 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Logging comes from the Serilog section of appsettings (file path per environment - see _framework/docs/CONFIGURATION.md).
 builder.Services.AddSerilog((services, configuration) => configuration.ReadFrom.Configuration(builder.Configuration));
 
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(o => o.Conventions.AddFolderApplicationModelConvention("/Admin", m => m.Filters.Add(new AdminGateFilter())));
 builder.Services.AddSignalR();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -23,6 +23,7 @@ var connectionString = new SqliteConnectionStringBuilder { DataSource = database
 builder.Services.AddDbContext<EocDbContext>(o => o.UseSqlite(connectionString));
 builder.Services.AddScoped<IncidentService>();
 builder.Services.AddScoped<StatusEvaluator>();
+builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<EntryService>();
 
 var app = builder.Build();

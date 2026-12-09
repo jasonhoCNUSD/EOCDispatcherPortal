@@ -17,6 +17,8 @@ public class Incident
     public DateTime StartedUtc { get; set; }
     public DateTime LastEntryUtc { get; set; }
     public DateTime? ClosedUtc { get; set; }
+    /// <summary>Set when an admin reopens a closed incident, so it counts as active again from that moment.</summary>
+    public DateTime? ReopenedUtc { get; set; }
 }
 
 public enum ReportType { Initial, Update }
@@ -66,4 +68,15 @@ public class SiteTriage
     public string? AssignedIndividual { get; set; }
     public string? Notes { get; set; }
     public DateTime UpdatedUtc { get; set; }
+}
+
+/// <summary>One line of the admin audit trail: who did what, and when. Append-only.</summary>
+public class AuditEntry
+{
+    public int Id { get; set; }
+    public DateTime AtUtc { get; set; }
+    /// <summary>The name the person typed when they entered the admin pages.</summary>
+    public string Actor { get; set; } = "";
+    public string Action { get; set; } = "";
+    public string Details { get; set; } = "";
 }

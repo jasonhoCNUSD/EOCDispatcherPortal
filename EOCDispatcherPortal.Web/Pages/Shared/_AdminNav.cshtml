@@ -1,0 +1,9 @@
+@{ var page = ViewContext.RouteData.Values["page"] as string ?? ""; string Cur(string p) => page == p ? " active" : ""; }
+<nav class="admin-nav" aria-label="Admin">
+    <a class="@Cur("/Admin/Index")" href="/Admin">Admin home</a>
+    <a class="@Cur("/Admin/Sites")" href="/Admin/Sites">Schools &amp; sites</a>
+    <a class="@Cur("/Admin/Incidents")" href="/Admin/Incidents">Incidents</a>
+    <a class="@Cur("/Admin/Audit")" href="/Admin/Audit">Audit trail</a>
+    <a href="/Dashboard">Dashboard</a>
+    <form method="post" asp-page="/Admin/Index" asp-page-handler="Leave" class="admin-leave"><button type="submit" class="btn btn-secondary btn-small">Leave admin</button></form>
+</nav>
