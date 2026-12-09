@@ -34,6 +34,18 @@ public class DispatchFormTests : IDisposable
         Assert.Equal(5, System.Text.RegularExpressions.Regex.Matches(html, @"<option value=""[0-9]""[^>]*>Dispatcher").Count);
     }
 
+    [Fact(DisplayName = "Checklist: the form includes a private checklist of the dispatcher's own schools")]
+    public async Task Checklist_ListsOwnSchools()
+    {
+        var c = _app.NewBrowser();
+        await EocApp.SetupAsync(c, "Pat Lee", 2, 2);
+        var html = await c.GetStringAsync("/");
+        var panel = html[html.IndexOf("id=\"checklist\"")..];
+        Assert.Contains("Chavez", panel);
+        Assert.Equal(11, System.Text.RegularExpressions.Regex.Matches(panel, "data-site=\"[0-9]+\" />").Count);
+        Assert.Equal(0, _app.Query(db => db.Entries.Count())); // nothing is saved by looking at it
+    }
+
     [Fact(DisplayName = "Dispatcher setup: the form only lists schools from the zones the dispatcher chose")]
     public async Task Form_ListsOnlyChosenZones()
     {

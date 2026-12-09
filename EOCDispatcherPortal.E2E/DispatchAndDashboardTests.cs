@@ -173,5 +173,60 @@ public class DispatchAndDashboardTests(AppServer app) : IClassFixture<AppServer>
         await Expect(page.Locator(".site-row", new() { HasText = "Pollard" })).ToHaveCountAsync(0);
     }
 
+    [Fact(DisplayName = "Checklist: the dispatcher's ticks and notes survive a refresh and an accidental close, and Clear list empties everything")]
+    public async Task Checklist_SurvivesCloseAndClears()
+    {
+        var page = await app.NewDispatcherPageAsync("List Tester", 2, 2);
+        await Expect(page.Locator("#checklist")).ToBeHiddenAsync();
+        await page.ClickAsync("#checklist-toggle");
+        await Expect(page.Locator("#checklist")).ToBeVisibleAsync();
+
+        await page.Locator("#checklist label", new() { HasText = "Jefferson" }).ClickAsync();
+        await page.FillAsync("#checklist-notes", "Call Raney back at 3");
+        await Shots.CaptureAsync(page, this, "The checklist panel beside the form: Jefferson ticked and a reminder typed in the notes.");
+        await Expect(page.Locator("#checklist-count")).ToHaveTextAsync("(1/11)");
+
+        await page.ReloadAsync();
+        await Shots.CaptureAsync(page, this, "After refreshing the page the panel is still open with the same tick and note.");
+        await Expect(page.Locator("#checklist")).ToBeVisibleAsync();
+        await Expect(page.Locator("#checklist input[data-site]:checked")).ToHaveCountAsync(1);
+        await Expect(page.Locator("#checklist-notes")).ToHaveValueAsync("Call Raney back at 3");
+
+        await page.ClickAsync("#checklist-toggle");
+        await Expect(page.Locator("#checklist")).ToBeHiddenAsync();
+
+        // Closing the tab by accident and coming back (same browser profile) finds everything still there.
+        var context = page.Context;
+        await page.CloseAsync();
+        var back = await context.NewPageAsync();
+        await back.GotoAsync(app.BaseUrl + "/");
+        await Expect(back.Locator("#checklist")).ToBeHiddenAsync();
+        await back.ClickAsync("#checklist-toggle");
+        await Shots.CaptureAsync(back, this, "After closing the tab and reopening the form, the ticks and notes are still there.");
+        await Expect(back.Locator("#checklist input[data-site]:checked")).ToHaveCountAsync(1);
+        await Expect(back.Locator("#checklist-notes")).ToHaveValueAsync("Call Raney back at 3");
+
+        // Clear list wipes the ticks and the notes.
+        back.Dialog += (_, d) => d.AcceptAsync();
+        await back.ClickAsync("#checklist-clear");
+        await Expect(back.Locator("#checklist input[data-site]:checked")).ToHaveCountAsync(0);
+        await Expect(back.Locator("#checklist-notes")).ToHaveValueAsync("");
+        await back.ReloadAsync();
+        await Expect(back.Locator("#checklist input[data-site]:checked")).ToHaveCountAsync(0);
+        await Shots.CaptureAsync(back, this, "After Clear list the checklist is empty, and stays empty after a refresh.");
+    }
+
+    [Fact(DisplayName = "Checklist: a school is ticked automatically once its report has been submitted")]
+    public async Task Checklist_TicksSubmittedSchool()
+    {
+        var page = await app.NewDispatcherPageAsync("List Tester", 5, 5);
+        await PickSite(page, "Roosevelt");
+        await page.ClickAsync("button[type=submit]");
+        await page.ClickAsync("#checklist-toggle");
+        await Shots.CaptureAsync(page, this, "After submitting a report for Roosevelt, it is already ticked on the checklist.");
+        await Expect(page.Locator("#checklist label", new() { HasText = "Roosevelt" }).Locator("input")).ToBeCheckedAsync();
+        await Expect(page.Locator("#checklist-count")).ToHaveTextAsync("(1/12)");
+    }
+
     private static ILocatorAssertions Expect(ILocator l) => Assertions.Expect(l);
 }

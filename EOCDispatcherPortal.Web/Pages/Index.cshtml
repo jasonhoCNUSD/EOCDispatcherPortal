@@ -1,12 +1,16 @@
 @page
 @model EOCDispatcherPortal.Web.Pages.IndexModel
 @{ ViewData["Title"] = "Dispatch form"; var f = Model.Input; }
-<div class="page-header">
-    <h1 class="page-title">Site to EOC Status Report</h1>
-    <p class="page-subtitle">Enter what the site reports on the radio. Nothing is required. Send an update any time.</p>
+<div class="page-header page-header-row">
+    <div>
+        <h1 class="page-title">Site to EOC Status Report</h1>
+        <p class="page-subtitle">Enter what the site reports on the radio. Nothing is required. Send an update any time.</p>
+    </div>
+    <button type="button" class="btn btn-secondary" id="checklist-toggle" aria-controls="checklist" aria-expanded="false">Checklist <span id="checklist-count"></span></button>
 </div>
 @if (Model.Saved is not null) { <div class="notice notice-ok">@Model.Saved</div> }
 @if (Model.PrefilledFrom is not null) { <div class="notice notice-warn">Started from the earlier report for @Model.PrefilledFrom. Change what is different and save as a new report.</div> }
+<div class="form-layout">
 <form method="post" class="card form-card" id="report-form">
     <div class="field">
         <label for="SiteId">School or site <span class="report-type" id="report-type" hidden></span></label>
@@ -56,4 +60,25 @@
 
     <button class="btn" type="submit">Submit report</button>
 </form>
-@section Scripts { <script src="~/js/form.js" asp-append-version="true"></script> }
+
+<aside class="card checklist" id="checklist" hidden aria-label="My checklist" data-saved-site="@Model.SavedSiteId">
+    <div class="checklist-head">
+        <h2>My checklist</h2>
+        <button type="button" class="btn btn-secondary btn-small" id="checklist-clear">Clear list</button>
+    </div>
+    <p class="meta">Just for you, on this computer. It is not sent anywhere and it is kept if you close the page by accident, until you press Clear list (or after 24 hours). Schools are ticked for you after you submit a report.</p>
+    <ul class="checklist-items">
+        @foreach (var s in Model.Sites)
+        {
+            <li><label><input type="checkbox" data-site="@s.Id" /> <span>@s.Name</span> <span class="meta">Z@(s.Zone)</span></label></li>
+        }
+    </ul>
+    <label class="checklist-notes">Notes
+        <textarea id="checklist-notes" maxlength="2000" placeholder="Reminders for yourself"></textarea>
+    </label>
+</aside>
+</div>
+@section Scripts {
+    <script src="~/js/form.js" asp-append-version="true"></script>
+    <script src="~/js/checklist.js" asp-append-version="true"></script>
+}

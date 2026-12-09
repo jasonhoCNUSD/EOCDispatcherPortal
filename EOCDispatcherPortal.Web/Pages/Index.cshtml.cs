@@ -13,6 +13,8 @@ public class IndexModel(EocDbContext db, IncidentService incidents, EntryService
     public DispatcherSession Me { get; private set; } = null!;
     public List<Site> Sites { get; private set; } = [];
     public string? Saved { get; private set; }
+    /// <summary>The site just saved, so the checklist can tick it.</summary>
+    public int? SavedSiteId { get; private set; }
     public string? PrefilledFrom { get; private set; }
 
     /// <summary>Sends the dispatcher to setup if they have not done it (or must confirm their name for a new incident).</summary>
@@ -33,6 +35,7 @@ public class IndexModel(EocDbContext db, IncidentService incidents, EntryService
     {
         if (await EnsureDispatcherAsync() is { } redirect) return redirect;
         Saved = TempData["Saved"] as string;
+        SavedSiteId = TempData["SavedSiteId"] as int?;
 
         // "Update from this entry": start a new report with the answers of an earlier one in the current incident.
         if (from is int id && await incidents.GetCurrentAsync() is { } current)
@@ -66,6 +69,7 @@ public class IndexModel(EocDbContext db, IncidentService incidents, EntryService
         Me.ConfirmedIncidentId = entry.IncidentId;
         Me.Write(Response);
         TempData["Saved"] = $"Saved: {entry.SiteName} ({entry.ReportType}).";
+        TempData["SavedSiteId"] = entry.SiteId;
         return RedirectToPage();
     }
 
