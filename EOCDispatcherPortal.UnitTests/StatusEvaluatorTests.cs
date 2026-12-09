@@ -6,6 +6,15 @@ namespace EOCDispatcherPortal.UnitTests;
 /// <summary>Uses the real rules from the web app's appsettings.json, so these tests prove what the site will actually do.</summary>
 public class StatusEvaluatorTests
 {
+    [Fact(DisplayName = "Settings: zones, teams and statuses from appsettings.json are each listed exactly once")]
+    public void Settings_NoDuplicates()
+    {
+        var o = new ConfigurationBuilder().AddJsonFile("web-appsettings.json").Build().GetSection("Eoc").Get<EocOptions>()!;
+        Assert.Equal([1, 2, 3, 4, 5], o.Zones);
+        Assert.Equal(["Operations", "Planning", "Logistics", "Finance"], o.Teams);
+        Assert.Equal(["No Action", "Delayed", "Urgent", "Immediate"], o.Statuses);
+    }
+
     private static StatusEvaluator Evaluator()
     {
         var o = new ConfigurationBuilder().AddJsonFile("web-appsettings.json").Build().GetSection("Eoc").Get<EocOptions>()!;

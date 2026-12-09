@@ -26,6 +26,14 @@ public class DispatchFormTests : IDisposable
         Assert.Contains("/Dispatch/Setup", r.Headers.Location!.ToString());
     }
 
+    [Fact(DisplayName = "Dispatcher setup: the setup page offers Dispatchers 1 to 5 and Zones 1 to 5, each once")]
+    public async Task Setup_ListsFiveSeatsAndZones()
+    {
+        var html = await _app.NewBrowser().GetStringAsync("/Dispatch/Setup");
+        Assert.Equal(5, System.Text.RegularExpressions.Regex.Matches(html, "type=\"checkbox\" name=\"Zones\"").Count);
+        Assert.Equal(5, System.Text.RegularExpressions.Regex.Matches(html, @"<option value=""[0-9]""[^>]*>Dispatcher").Count);
+    }
+
     [Fact(DisplayName = "Dispatcher setup: the form only lists schools from the zones the dispatcher chose")]
     public async Task Form_ListsOnlyChosenZones()
     {

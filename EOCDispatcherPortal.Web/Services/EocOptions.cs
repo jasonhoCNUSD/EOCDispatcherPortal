@@ -9,7 +9,7 @@ public class EocOptions
     public string DatabasePath { get; set; } = "";
 
     /// <summary>Zone numbers. Dispatcher N defaults to Zone N, so this is also the list of dispatcher seats. Add a number here to add a zone.</summary>
-    public int[] Zones { get; set; } = [1, 2, 3, 4, 5];
+    public int[] Zones { get; set; } = [];
 
     /// <summary>If nothing has been reported for more than this many days, the next report starts a new incident.</summary>
     public int NewIncidentAfterDays { get; set; } = 2;
@@ -18,7 +18,7 @@ public class EocOptions
     public string[] Teams { get; set; } = [];
 
     /// <summary>Status names from least to most severe. When several rules match, the most severe wins.</summary>
-    public string[] Statuses { get; set; } = ["No Action"];
+    public string[] Statuses { get; set; } = [];
 
     /// <summary>Status shown when no rule matches.</summary>
     public string DefaultStatus { get; set; } = "No Action";
