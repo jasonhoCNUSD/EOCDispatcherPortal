@@ -324,6 +324,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--cnusd-yello
 .checklist-items li:last-child { border-bottom: 0; }
 .checklist-items li label { padding: 4px; }
 .checklist-items li label .meta { margin-left: auto; }
-.school-note { padding: 5px 8px !important; font-size: .82rem; margin-left: 32px; width: calc(100% - 32px) !important; }
+.school-note { padding: 6px 8px !important; font-size: .85rem; line-height: 1.5; min-height: 34px; height: auto; margin-left: 32px; width: calc(100% - 32px) !important; }
 .popup-body { background: var(--surface); padding: 10px; }
 .checklist-popup { position: static; max-height: none; box-shadow: none; }
