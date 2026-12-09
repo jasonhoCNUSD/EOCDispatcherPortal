@@ -151,6 +151,26 @@ public class DashboardTests : IDisposable
         Assert.Equal(1, _app.Query(db => db.Triage.Count()));
     }
 
+    [Fact(DisplayName = "Navigation: the form has a menu that leads to the dashboard, and no top navigation links")]
+    public async Task Form_HasMenuToDashboard()
+    {
+        var c = await DispatcherAsync();
+        var html = await c.GetStringAsync("/");
+        Assert.Contains("id=\"menu-button\"", html);
+        Assert.Contains("href=\"/Dashboard\"", html);
+        Assert.DoesNotContain("module-nav", html);
+    }
+
+    [Fact(DisplayName = "Navigation: the dashboard page has no menu and no link to the dispatch form")]
+    public async Task Dashboard_HasNoWayToTheForm()
+    {
+        var c = await DispatcherAsync();
+        var html = await c.GetStringAsync("/Dashboard");
+        Assert.DoesNotContain("menu-button", html);
+        Assert.DoesNotContain("href=\"/\"", html);
+        Assert.DoesNotContain("Dispatch Form", html);
+    }
+
     [Fact(DisplayName = "Dashboard: the live-update page script and SignalR hub are served")]
     public async Task Live_Wiring()
     {

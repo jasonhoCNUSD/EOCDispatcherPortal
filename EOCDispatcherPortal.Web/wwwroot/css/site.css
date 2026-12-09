@@ -327,3 +327,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--cnusd-yello
 .school-note { padding: 6px 8px !important; font-size: .85rem; line-height: 1.5; min-height: 34px; height: auto; margin-left: 32px; width: calc(100% - 32px) !important; }
 .popup-body { background: var(--surface); padding: 10px; }
 .checklist-popup { position: static; max-height: none; box-shadow: none; }
+
+/* Header menu */
+.menu { position: relative; }
+.menu-button { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; width: 42px; height: 38px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.menu-button:hover, .menu-button[aria-expanded=true] { background: rgba(255,255,255,0.24); }
+.menu-panel { position: absolute; right: 0; top: 46px; min-width: 180px; background: #fff; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.25); padding: 6px; z-index: 50; }
+.menu-panel[hidden] { display: none; }
+.menu-panel a { display: block; padding: 10px 14px; border-radius: 6px; color: var(--cnusd-blue); font-weight: 600; }
+.menu-panel a:hover { background: #edf2f7; text-decoration: none; }

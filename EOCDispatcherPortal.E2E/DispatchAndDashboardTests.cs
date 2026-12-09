@@ -267,5 +267,24 @@ public class DispatchAndDashboardTests(AppServer app) : IClassFixture<AppServer>
         await Expect(page.Locator("#checklist-count")).ToHaveTextAsync("(1/12)");
     }
 
+    [Fact(DisplayName = "Navigation: the menu icon on the form opens a menu with the Dashboard, and the dashboard has no way back")]
+    public async Task Menu_LeadsToDashboard()
+    {
+        var page = await app.NewDispatcherPageAsync("Menu Tester", 1, 1);
+        await Expect(page.Locator("#menu-panel")).ToBeHiddenAsync();
+        await page.ClickAsync("#menu-button");
+        await Shots.CaptureAsync(page, this, "The menu icon at the top right of the form is open, showing a Dashboard link.");
+        await Expect(page.Locator("#menu-panel a")).ToHaveTextAsync("Dashboard");
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator("#menu-panel")).ToBeHiddenAsync();
+
+        await page.ClickAsync("#menu-button");
+        await page.ClickAsync("#menu-panel a");
+        await page.WaitForURLAsync("**/Dashboard");
+        await Shots.CaptureAsync(page, this, "The dashboard has no menu icon and no top navigation links.");
+        await Expect(page.Locator("#menu-button")).ToHaveCountAsync(0);
+        await Expect(page.Locator("nav")).ToHaveCountAsync(0);
+    }
+
     private static ILocatorAssertions Expect(ILocator l) => Assertions.Expect(l);
 }

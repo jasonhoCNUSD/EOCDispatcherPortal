@@ -1,8 +1,8 @@
 @inject IHttpContextAccessor Http
 @{
-    var path = Http.HttpContext?.Request.Path.Value ?? "/";
     var me = Http.HttpContext is { } ctx ? EOCDispatcherPortal.Web.Services.DispatcherSession.Read(ctx.Request) : null;
-    string Active(string p) => string.Equals(path, p, StringComparison.OrdinalIgnoreCase) ? " active" : "";
+    // The dashboard is reached from the form's menu. The dashboard itself shows no menu, so getting from there to the form is deliberate.
+    var showMenu = ViewData["HideMenu"] as bool? != true;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -30,15 +30,23 @@
             {
                 <span class="who">D@(me.Seat) · @me.Name · Zone@(me.Zones.Count > 1 ? "s" : "") @string.Join(", ", me.Zones.Order())<a href="/Dispatch/Setup">Change</a></span>
             }
+            @if (showMenu)
+            {
+                <div class="menu">
+                    <button type="button" class="menu-button" id="menu-button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="menu-panel">
+                        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none" /></svg>
+                    </button>
+                    <div class="menu-panel" id="menu-panel" role="menu" hidden>
+                        <a role="menuitem" href="/Dashboard">Dashboard</a>
+                    </div>
+                </div>
+            }
         </div>
     </header>
-    <nav class="module-nav">
-        <a class="module-nav-link@(Active("/"))" href="/">Dispatch Form</a>
-        <a class="module-nav-link@(Active("/Dashboard"))" href="/Dashboard">Dashboard</a>
-    </nav>
     <main class="main">@RenderBody()</main>
     <footer class="footer"><span>&copy; @DateTime.Now.Year Corona-Norco Unified School District &nbsp;·&nbsp; EOC Status Reports</span></footer>
 </div>
+@if (showMenu) { <script src="~/js/menu.js" asp-append-version="true"></script> }
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
