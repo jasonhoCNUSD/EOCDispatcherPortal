@@ -9,15 +9,13 @@ using Microsoft.Extensions.Options;
 
 namespace EOCDispatcherPortal.Web.Pages;
 
-public record DashboardRow(Site Site, StatusEntry Latest, List<StatusEntry> Earlier, string Status, int StatusRank, SiteTriage? Triage);
-
 public class DashboardModel(
-    EocDbContext db, IncidentService incidents, StatusEvaluator evaluator,
+    DashboardService dashboard, EocDbContext db, IncidentService incidents,
     IOptions<EocOptions> options, IHubContext<DashboardHub> hub, TimeProvider time) : PageModel
 {
     public const string Unassigned = "_none";
 
-    /// <summary>Assigned To filter: empty = everyone, "_none" = unassigned, otherwise a team name.</summary>
+    /// <summary>The tab: empty = All, "_none" = Unassigned, otherwise a team name.</summary>
     [BindProperty(SupportsGet = true)] public string? Team { get; set; }
     /// <summary>Statuses to show; none ticked = show all.</summary>
     [BindProperty(SupportsGet = true)] public List<string> Status { get; set; } = [];
@@ -25,18 +23,34 @@ public class DashboardModel(
     [BindProperty(SupportsGet = true)] public string Sort { get; set; } = "time";
     /// <summary>"desc" (newest / most severe first) or "asc".</summary>
     [BindProperty(SupportsGet = true)] public string Dir { get; set; } = "desc";
+    /// <summary>"compact" (one line per school, click to open) or "detail" (everything shown).</summary>
+    [BindProperty(SupportsGet = true)] public string View { get; set; } = "compact";
 
     public Incident? Incident { get; private set; }
     public bool IncidentIsCurrent { get; private set; }
     public List<DashboardRow> Rows { get; private set; } = [];
     public List<DashboardRow> AllRows { get; private set; } = [];
     public List<Site> NotHeardFrom { get; private set; } = [];
+    private int _attentionRank;
+
     public string[] Teams => options.Value.Teams;
     public string[] Statuses => options.Value.Statuses;
 
+    /// <summary>The tabs, in order: value, label.</summary>
+    public IEnumerable<(string Value, string Label)> Tabs =>
+        new[] { ("", "All"), (Unassigned, "Unassigned") }.Concat(Teams.Select(t => (t, t)));
+
+    private IEnumerable<DashboardRow> InTab(string? team) =>
+        string.IsNullOrEmpty(team) ? AllRows
+        : team == Unassigned ? AllRows.Where(r => r.Triage?.AssignedTo is null)
+        : AllRows.Where(r => r.Triage?.AssignedTo == team);
+
+    public int CountInTab(string team) => InTab(team).Count();
+    public int AttentionInTab(string team) => InTab(team).Count(r => r.StatusRank >= _attentionRank);
+
     public async Task OnGetAsync() => await LoadAsync();
 
-    /// <summary>Just the list, for the live refresh.</summary>
+    /// <summary>Just the tabs and list, for the live refresh.</summary>
     public async Task<IActionResult> OnGetRowsAsync()
     {
         await LoadAsync();
@@ -65,27 +79,15 @@ public class DashboardModel(
 
     private async Task LoadAsync()
     {
-        // Show the current incident, or the most recent one (marked as closed) when nothing is active.
-        Incident = await incidents.GetCurrentAsync();
-        IncidentIsCurrent = Incident is not null;
-        Incident ??= await incidents.GetLatestAsync();
-        if (Incident is null) return;
+        if (View != "detail") View = "compact";
+        var data = await dashboard.LoadAsync();
+        Incident = data.Incident;
+        IncidentIsCurrent = data.IncidentIsCurrent;
+        AllRows = data.Rows;
+        NotHeardFrom = data.NotHeardFrom;
+        _attentionRank = data.AttentionRank;
 
-        var entries = await db.Entries.Where(e => e.IncidentId == Incident.Id)
-            .OrderByDescending(e => e.SubmittedUtc).ThenByDescending(e => e.Id).ToListAsync();
-        var triage = await db.Triage.Where(t => t.IncidentId == Incident.Id).ToDictionaryAsync(t => t.SiteId);
-        var sites = await db.Sites.ToDictionaryAsync(s => s.Id);
-
-        AllRows = entries.GroupBy(e => e.SiteId).Select(g =>
-        {
-            var latest = g.First();
-            var status = evaluator.Evaluate(latest);
-            return new DashboardRow(sites[g.Key], latest, g.Skip(1).ToList(), status, evaluator.Rank(status), triage.GetValueOrDefault(g.Key));
-        }).ToList();
-
-        IEnumerable<DashboardRow> q = AllRows;
-        if (!string.IsNullOrEmpty(Team))
-            q = Team == Unassigned ? q.Where(r => r.Triage?.AssignedTo is null) : q.Where(r => r.Triage?.AssignedTo == Team);
+        IEnumerable<DashboardRow> q = InTab(Team);
         if (Status.Count > 0)
             q = q.Where(r => Status.Contains(r.Status, StringComparer.OrdinalIgnoreCase));
 
@@ -93,12 +95,14 @@ public class DashboardModel(
         Rows = Sort == "status"
             ? (asc ? q.OrderBy(r => r.StatusRank).ThenBy(r => r.Latest.SubmittedUtc) : q.OrderByDescending(r => r.StatusRank).ThenByDescending(r => r.Latest.SubmittedUtc)).ToList()
             : (asc ? q.OrderBy(r => r.Latest.SubmittedUtc) : q.OrderByDescending(r => r.Latest.SubmittedUtc)).ToList();
-
-        var reported = AllRows.Select(r => r.Site.Id).ToHashSet();
-        NotHeardFrom = await db.Sites.Where(s => s.IsActive).OrderBy(s => s.Zone).ThenBy(s => s.Name).ToListAsync();
-        NotHeardFrom = NotHeardFrom.Where(s => !reported.Contains(s.Id)).ToList();
     }
 
     public static string StatusClass(string status) => "st-" + new string(status.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
     public static string Local(DateTime utc) => DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().ToString("M/d h:mm tt");
+    /// <summary>Time only for today, date and time for earlier days: short enough for a one-line row.</summary>
+    public static string Short(DateTime utc)
+    {
+        var l = DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime();
+        return l.Date == DateTime.Now.Date ? l.ToString("h:mm tt") : l.ToString("M/d h:mm tt");
+    }
 }

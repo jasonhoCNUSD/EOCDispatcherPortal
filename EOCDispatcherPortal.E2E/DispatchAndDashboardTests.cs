@@ -75,11 +75,12 @@ public class DispatchAndDashboardTests(AppServer app) : IClassFixture<AppServer>
 
         await page.GotoAsync(app.BaseUrl + "/Dashboard");
         var row = page.Locator(".site-row", new() { HasText = "Eastvale" });
-        await Shots.CaptureAsync(page, this, "Eastvale shows once, marked Immediate because of the injury, with 1 earlier report.");
+        await Shots.CaptureAsync(page, this, "Eastvale shows once as a single line, marked Immediate because of the injury, with 1 earlier report.");
         await Expect(row.Locator(".status-badge")).ToHaveTextAsync("Immediate");
         await Expect(row.Locator(".earlier")).ToBeHiddenAsync();
-        await row.Locator(".chev").ClickAsync();
-        await Shots.CaptureAsync(page, this, "Clicking the chevron opens the earlier report for the school.");
+        await row.Locator(".row-summary").ClickAsync();                       // drill down
+        await row.Locator("[data-action=history]").ClickAsync();              // then the earlier reports
+        await Shots.CaptureAsync(page, this, "Opening the row and then Earlier shows the previous report for the school.");
         await Expect(row.Locator(".earlier")).ToContainTextAsync("Library");
     }
 
@@ -114,7 +115,7 @@ public class DispatchAndDashboardTests(AppServer app) : IClassFixture<AppServer>
 
         var watcher = await app.NewDispatcherPageAsync("Watcher", 1, 1);
         await watcher.SetViewportSizeAsync(1100, 500);
-        await watcher.GotoAsync(app.BaseUrl + "/Dashboard");
+        await watcher.GotoAsync(app.BaseUrl + "/Dashboard?View=detail"); // the detailed view is tall enough to scroll
         await Expect(watcher.Locator("#conn")).ToHaveTextAsync("live");
         await watcher.EvaluateAsync("window.scrollTo(0, document.body.scrollHeight)");
         await Expect(watcher.Locator("#new-bar")).ToBeHiddenAsync();
@@ -146,8 +147,9 @@ public class DispatchAndDashboardTests(AppServer app) : IClassFixture<AppServer>
         await page.Locator("label.status-pick", new() { HasText = "Immediate" }).ClickAsync();
         await page.WaitForURLAsync("**/Dashboard?*");
         await Shots.CaptureAsync(page, this, "With Immediate ticked, only Highland is listed.");
-        await Expect(page.Locator(".site-row")).ToHaveCountAsync(1);
-        await Expect(page.Locator(".site-row")).ToContainTextAsync("Highland");
+        await Expect(page.Locator(".site-row", new() { HasText = "Highland" })).ToBeVisibleAsync();
+        await Expect(page.Locator(".site-row", new() { HasText = "Todd" })).ToHaveCountAsync(0);   // No Action, filtered out
+        Assert.Equal(0, await page.Locator(".site-row .status-badge:not(.st-immediate)").CountAsync());
     }
 
     [Fact(DisplayName = "Triage: assigning a school to a team from the dashboard, then filtering by that team")]
@@ -159,13 +161,14 @@ public class DispatchAndDashboardTests(AppServer app) : IClassFixture<AppServer>
 
         await page.GotoAsync(app.BaseUrl + "/Dashboard");
         var row = page.Locator(".site-row", new() { HasText = "Pollard" });
+        await row.Locator(".row-summary").ClickAsync();                       // open the one-line row first
         await row.Locator("[data-action=triage]").ClickAsync();
         await row.Locator("select[name=assignedTo]").SelectOptionAsync("Planning");
         await row.Locator("input[name=assignedIndividual]").FillAsync("Jo Park");
         await row.Locator("textarea[name=notes]").FillAsync("Needs a site visit");
         await Shots.CaptureAsync(page, this, "The triage panel for Pollard: team, person and notes filled in.");
         await row.Locator("[data-action=save-triage]").ClickAsync();
-        await Expect(page.Locator(".site-row", new() { HasText = "Pollard" }).Locator(".assigned")).ToContainTextAsync("Planning · Jo Park");
+        await Expect(page.Locator(".site-row", new() { HasText = "Pollard" }).Locator(".row-summary .assign")).ToContainTextAsync("Planning · Jo Park");
 
         await page.GotoAsync(app.BaseUrl + "/Dashboard?Team=Planning");
         await Expect(page.Locator(".site-row", new() { HasText = "Pollard" })).ToBeVisibleAsync();

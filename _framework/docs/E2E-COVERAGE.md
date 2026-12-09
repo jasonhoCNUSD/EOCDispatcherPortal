@@ -1,4 +1,8 @@
 ## Unreleased
+- Dashboard tabs: All, Unassigned and one tab per team, each with a count and a red number for urgent or immediate schools. Clicking a tab filters the list in place without reloading the page.
+- Dashboard views: Compact (one line per school: status, name, assignment, warning flags, time) is now the default; clicking a line opens the full report, triage and earlier reports; Detailed shows everything. The tab and view last used are remembered when the dashboard is opened again.
+- Dashboard Full screen (button or the F key): hides the header and footer so a projector shows as much as possible; compact rows run in several columns.
+- Dashboard pop-out windows: Not heard from (grouped by zone) and Heard from (latest status per school, most severe first). Both update by themselves, and the counts on the dashboard buttons follow along.
 - New admin pages at /Admin (not linked from anywhere). They ask for your name first, with no password, and every change is recorded in an audit trail page with that name.
 - Admin: add, rename, move to another zone, and hide or show schools and sites (they cannot be deleted; a hidden school's reports stay on the dashboard). Dispatchers see changes on their next page load.
 - Admin: rename, close and reopen incidents. Closing means the next report starts a new incident; only the newest incident can be reopened, and a reopened incident takes reports again even days later.

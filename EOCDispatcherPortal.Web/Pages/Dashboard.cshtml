@@ -1,40 +1,42 @@
 @page
 @model EOCDispatcherPortal.Web.Pages.DashboardModel
 @{ ViewData["Title"] = "Dashboard"; ViewData["HideMenu"] = true; }
-<div class="dash-head">
-    <div class="page-header">
-        <h1 class="page-title">Dashboard</h1>
-        <p class="page-subtitle">
-            @if (Model.Incident is null) { <text>No reports yet.</text> }
-            else
-            {
-                <strong>@Model.Incident.Name</strong>
-                @if (!Model.IncidentIsCurrent) { <text> · closed</text> }
-                <text> · @Model.AllRows.Count of @(Model.AllRows.Count + Model.NotHeardFrom.Count) sites reported</text>
-            }
-        </p>
+@{
+    var state = Model.Incident is null ? "none" : Model.IncidentIsCurrent ? "open" : "closed";
+}
+<div class="dash-top">
+    <div class="dash-info">
+        <h1 class="page-title dash-heading">Dashboard</h1>
+        <div class="dash-incident">
+            <strong id="inc-name">@(Model.Incident?.Name ?? "No reports yet")</strong>
+            <span id="inc-state">@(state == "closed" ? "· closed" : "")</span>
+            @if (Model.Incident is not null) { <span>· <span id="inc-reported">@Model.AllRows.Count</span> of <span id="inc-total">@(Model.AllRows.Count + Model.NotHeardFrom.Count)</span> sites reported</span> }
+        </div>
     </div>
-    <span class="conn" id="conn">connecting…</span>
+    <div class="dash-actions">
+        <span class="clock" id="clock" aria-label="Current time"></span>
+        <span class="seg" role="radiogroup" aria-label="View">
+            <label><input type="radio" name="View" value="compact" form="filters" checked="@(Model.View == "compact")" /><span>Compact</span></label>
+            <label><input type="radio" name="View" value="detail" form="filters" checked="@(Model.View == "detail")" /><span>Detailed</span></label>
+        </span>
+        <a class="btn btn-secondary btn-small" id="open-notheard" href="/Dashboard/NotHeard" target="_blank" data-popout="notheard">Not heard from (<span id="cnt-notheard">@Model.NotHeardFrom.Count</span>) &#8599;</a>
+        <a class="btn btn-secondary btn-small" id="open-heard" href="/Dashboard/Heard" target="_blank" data-popout="heard">Heard from (<span id="cnt-heard">@Model.AllRows.Count</span>) &#8599;</a>
+        <button type="button" class="btn btn-secondary btn-small" id="fs-button" title="Hide the header and use the whole screen (F)">Full screen</button>
+        <span class="conn" id="conn">connecting…</span>
+    </div>
 </div>
 
 <div class="new-bar" id="new-bar" hidden role="status"></div>
 
-<form method="get" class="card filters" id="filters">
-    <label>Assigned to
-        <select name="Team">
-            <option value="">Everyone</option>
-            <option value="@EOCDispatcherPortal.Web.Pages.DashboardModel.Unassigned" selected="@(Model.Team == EOCDispatcherPortal.Web.Pages.DashboardModel.Unassigned)">Unassigned</option>
-            @foreach (var t in Model.Teams) { <option value="@t" selected="@(Model.Team == t)">@t</option> }
-        </select>
-    </label>
-    <fieldset>
+<form method="get" class="dash-filters" id="filters">
+    <fieldset class="status-filter">
         <legend>Status</legend>
         @foreach (var s in Model.Statuses.Reverse())
         {
             <label class="status-pick @EOCDispatcherPortal.Web.Pages.DashboardModel.StatusClass(s)"><input type="checkbox" name="Status" value="@s" checked="@Model.Status.Contains(s)" /> @s</label>
         }
     </fieldset>
-    <label>Sort by
+    <label>Sort
         <select name="Sort">
             <option value="time" selected="@(Model.Sort == "time")">Time submitted</option>
             <option value="status" selected="@(Model.Sort == "status")">Status</option>
@@ -46,10 +48,10 @@
             <option value="asc" selected="@(Model.Dir == "asc")">Oldest / least severe first</option>
         </select>
     </label>
-    <a href="/Dashboard" class="btn btn-secondary btn-small">Clear</a>
+    <a href="/Dashboard?View=compact" class="btn btn-secondary btn-small" id="reset-view">Reset</a>
 </form>
 
-<div id="rows">
+<div id="rows" data-view="@Model.View">
     <partial name="_Rows" model="Model" />
 </div>
 @Html.AntiForgeryToken()

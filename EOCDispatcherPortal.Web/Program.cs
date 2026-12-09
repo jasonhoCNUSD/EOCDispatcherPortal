@@ -24,6 +24,7 @@ builder.Services.AddDbContext<EocDbContext>(o => o.UseSqlite(connectionString));
 builder.Services.AddScoped<IncidentService>();
 builder.Services.AddScoped<StatusEvaluator>();
 builder.Services.AddScoped<AuditService>();
+builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<EntryService>();
 
 var app = builder.Build();

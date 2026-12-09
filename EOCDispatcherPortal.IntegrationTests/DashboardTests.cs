@@ -25,12 +25,13 @@ public class DashboardTests : IDisposable
         var c = await DispatcherAsync();
         await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("DispatchNotes", "first call"));
         await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("DispatchNotes", "second call"));
-        var html = await c.GetStringAsync("/Dashboard");
+        var html = System.Net.WebUtility.HtmlDecode(await c.GetStringAsync("/Dashboard"));
         Assert.Single(Order(html));
-        Assert.Contains("1 earlier", html);
+        Assert.Contains("+1", html);                       // the one-line summary says one earlier report exists
+        Assert.Contains("Earlier (1)", html);              // and the drill-down offers it
         Assert.Contains("second call", html);
-        Assert.Contains("first call", html); // inside the hidden "earlier" section
-        Assert.Contains("class=\"chev\"", html);
+        Assert.Contains("first call", html);               // inside the hidden "earlier" section
+        Assert.Contains("data-action=\"toggle\"", html);   // the row can be clicked open
     }
 
     [Fact(DisplayName = "Dashboard: the most recently reported school is at the top")]
@@ -50,7 +51,8 @@ public class DashboardTests : IDisposable
         var c = await DispatcherAsync();
         await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()));
         var html = await c.GetStringAsync("/Dashboard");
-        Assert.Contains("Not heard from yet (57)", html);
+        Assert.Contains("Not heard from (<span id=\"cnt-notheard\">57</span>)", html);
+        Assert.Contains("Heard from (<span id=\"cnt-heard\">1</span>)", html);
     }
 
     [Fact(DisplayName = "Status: major injuries show as Immediate even when other Urgent conditions are present")]
@@ -164,6 +166,116 @@ public class DashboardTests : IDisposable
         var logo = await c.GetAsync(form.Groups[1].Value);
         Assert.Equal(HttpStatusCode.OK, logo.StatusCode);
         Assert.Equal("image/png", logo.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact(DisplayName = "Dashboard tabs: All, Unassigned and one tab per team, each with its count")]
+    public async Task Tabs_ShowCounts()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("MajorInjuries", "true"));
+        await EocApp.SubmitAsync(c, ("SiteId", Cns.ToString()));
+        await EocApp.SubmitAsync(c, ("SiteId", CoronaHigh.ToString()), ("Trapped", "true"));
+        await TriageAsync(c, Chavez, "Operations", "", "");
+        await TriageAsync(c, CoronaHigh, "Operations", "", "");
+
+        var html = await c.GetStringAsync("/Dashboard");
+        var tabs = Regex.Matches(html, "<label class=\"tab[^\"]*\">.*?</label>", RegexOptions.Singleline).Select(m => Regex.Replace(m.Value, "<[^>]+>", " ")).Select(t => Regex.Replace(t, "\\s+", " ").Trim()).ToArray();
+        Assert.Equal(["All 3 2", "Unassigned 1", "Operations 2 2", "Planning 0", "Logistics 0", "Finance 0"], tabs);
+        // The last number is the count of Urgent and Immediate schools in that tab: one Immediate (injuries) and one Urgent (trapped).
+    }
+
+    [Fact(DisplayName = "Dashboard tabs: choosing a team tab shows only that team's schools, and the tab is marked selected")]
+    public async Task Tab_FiltersToTeam()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()));
+        await EocApp.SubmitAsync(c, ("SiteId", Cns.ToString()));
+        await TriageAsync(c, Cns, "Finance", "", "");
+        var html = await c.GetStringAsync("/Dashboard?Team=Finance");
+        Assert.Equal(["CNS"], Order(html));
+        Assert.Matches("class=\"tab active\">\\s*<input type=\"radio\" name=\"Team\" value=\"Finance\"", html);
+    }
+
+    [Fact(DisplayName = "Dashboard views: Compact is the default, Detailed can be chosen, and anything else falls back to Compact")]
+    public async Task View_Modes()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()));
+        Assert.Contains("id=\"rows\" data-view=\"compact\"", await c.GetStringAsync("/Dashboard"));
+        Assert.Contains("id=\"rows\" data-view=\"detail\"", await c.GetStringAsync("/Dashboard?View=detail"));
+        Assert.Contains("id=\"rows\" data-view=\"compact\"", await c.GetStringAsync("/Dashboard?View=nonsense"));
+    }
+
+    [Fact(DisplayName = "Dashboard compact rows: each row's one-line summary shows status, site, assignment and warning flags")]
+    public async Task Summary_ShowsKeyFacts()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("MajorInjuries", "true"), ("Trapped", "true"));
+        await TriageAsync(c, Chavez, "Logistics", "Sam Roe", "");
+        var html = await c.GetStringAsync("/Dashboard");
+        var summary = System.Net.WebUtility.HtmlDecode(Regex.Match(html, "<div class=\"row-summary\".*?</div>", RegexOptions.Singleline).Value);
+        Assert.Contains("Immediate", summary);
+        Assert.Contains("Chavez", summary);
+        Assert.Contains("Logistics · Sam Roe", summary);
+        Assert.Contains("Injuries", summary);
+        Assert.Contains("Trapped", summary);
+    }
+
+    [Fact(DisplayName = "Dashboard: the toolbar offers the two pop-out windows and a full-screen button")]
+    public async Task Toolbar_Controls()
+    {
+        var c = await DispatcherAsync();
+        var html = await c.GetStringAsync("/Dashboard");
+        Assert.Contains("href=\"/Dashboard/NotHeard\"", html);
+        Assert.Contains("href=\"/Dashboard/Heard\"", html);
+        Assert.Contains("id=\"fs-button\"", html);
+    }
+
+    [Fact(DisplayName = "Not-heard-from window: lists only the schools that have not reported, grouped by zone")]
+    public async Task NotHeard_Window()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()));
+        var html = await c.GetStringAsync("/Dashboard/NotHeard");
+        Assert.Contains("Not heard from yet", html);
+        Assert.Contains("<span class=\"tab-count\">57</span>", html);
+        Assert.Contains("<li>Auburndale</li>", html);
+        Assert.DoesNotContain("<li>Chavez</li>", html);
+        Assert.Contains("Zone 1", html);
+        Assert.Contains("Zone 5", html);
+        Assert.DoesNotContain("href=\"/\"", html);
+        Assert.DoesNotContain("menu-button", html);
+    }
+
+    [Fact(DisplayName = "Heard-from window: lists each reporting school with its latest status, most severe first")]
+    public async Task Heard_Window()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", CoronaHigh.ToString()));
+        _app.Clock.Advance(TimeSpan.FromMinutes(1));
+        await EocApp.SubmitAsync(c, ("SiteId", Cns.ToString()), ("Trapped", "true"));
+        _app.Clock.Advance(TimeSpan.FromMinutes(1));
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()), ("MajorInjuries", "true"), ("DispatchNotes", "Two students hurt"));
+        await TriageAsync(c, Cns, "Planning", "", "");
+
+        var html = await c.GetStringAsync("/Dashboard/Heard");
+        Assert.Equal(["Chavez", "CNS", "Corona High"], Order(html));
+        Assert.Contains("Two students hurt", html);
+        Assert.Contains("Planning", html);
+        Assert.DoesNotContain("href=\"/\"", html);
+    }
+
+    [Fact(DisplayName = "Pop-out windows: both can refresh just their list, for the live update")]
+    public async Task Popouts_ContentHandlers()
+    {
+        var c = await DispatcherAsync();
+        await EocApp.SubmitAsync(c, ("SiteId", Chavez.ToString()));
+        var notHeard = await c.GetStringAsync("/Dashboard/NotHeard?handler=Content");
+        var heard = await c.GetStringAsync("/Dashboard/Heard?handler=Content");
+        Assert.DoesNotContain("<html", notHeard);
+        Assert.DoesNotContain("<html", heard);
+        Assert.Contains("Auburndale", notHeard);
+        Assert.Contains("Chavez", heard);
     }
 
     [Fact(DisplayName = "Navigation: the form has a menu that leads to the dashboard, and no top navigation links")]

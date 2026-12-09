@@ -1,0 +1,8 @@
+@page
+@model EOCDispatcherPortal.Web.Pages.Dashboard.NotHeardModel
+@{ Layout = "_PopupLayout"; ViewData["Title"] = "Not heard from"; }
+<div class="popout" id="popout-content"><partial name="_NotHeardList" model="Model" /></div>
+@section Scripts {
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script src="~/js/popout.js" asp-append-version="true"></script>
+}

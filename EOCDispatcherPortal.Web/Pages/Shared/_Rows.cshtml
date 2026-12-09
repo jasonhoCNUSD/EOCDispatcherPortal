@@ -1,31 +1,49 @@
 @using EOCDispatcherPortal.Web.Pages
+@using EOCDispatcherPortal.Web.Services
 @model DashboardModel
 @functions {
     static string YN(bool? b) => b is null ? "" : b.Value ? "Yes" : "No";
+    static string Dash(string? v) => string.IsNullOrEmpty(v) ? "—" : v;
 }
+<div id="dash-meta" hidden
+     data-incident="@(Model.Incident?.Name ?? "")"
+     data-state="@(Model.Incident is null ? "none" : Model.IncidentIsCurrent ? "open" : "closed")"
+     data-reported="@Model.AllRows.Count" data-total="@(Model.AllRows.Count + Model.NotHeardFrom.Count)"
+     data-heard="@Model.AllRows.Count" data-notheard="@Model.NotHeardFrom.Count"></div>
+
+<div class="tabs" role="tablist" aria-label="Show reports assigned to">
+    @foreach (var (value, label) in Model.Tabs)
+    {
+        var n = Model.CountInTab(value);
+        var hot = Model.AttentionInTab(value);
+        <label class="tab@(value == (Model.Team ?? "") ? " active" : "")">
+            <input type="radio" name="Team" value="@value" form="filters" checked="@(value == (Model.Team ?? ""))" />
+            <span class="tab-name">@label</span>
+            <span class="tab-count">@n</span>
+            @if (hot > 0) { <span class="tab-alert" title="@hot urgent or immediate">@hot</span> }
+        </label>
+    }
+</div>
+
 @if (Model.Incident is not null && Model.Rows.Count == 0)
 {
-    <div class="card">@(Model.AllRows.Count == 0 ? "Nothing has been reported in this incident yet." : "No sites match these filters.")</div>
+    <div class="card">@(Model.AllRows.Count == 0 ? "Nothing has been reported in this incident yet." : "No sites match this tab and these filters.")</div>
 }
+<div class="rows-grid">
 @foreach (var r in Model.Rows)
 {
     var e = r.Latest;
     var hot = e.MajorInjuries == true || e.Trapped == true || e.CanRemainOnSite == false || e.MajorPropertyDamage == true;
     <article class="site-row @DashboardModel.StatusClass(r.Status)@(hot ? " alert" : "")" data-site="@r.Site.Id">
-        <div class="row-main">
-            <button type="button" class="chev" data-action="history" aria-expanded="false" aria-label="Show earlier reports for @r.Site.Name" disabled="@(r.Earlier.Count == 0)">&#9656;</button>
-            <div class="row-body">
-                <div class="row-title">
-                    <h3>@r.Site.Name</h3>
-                    <span class="status-badge @DashboardModel.StatusClass(r.Status)">@r.Status</span>
-                    <span class="meta">Zone @r.Site.Zone · @DashboardModel.Local(e.SubmittedUtc) · @e.DispatcherLabel · @e.DispatcherName · @e.ReportType@(r.Earlier.Count > 0 ? $" · {r.Earlier.Count} earlier" : "")</span>
-                </div>
+        <div class="row-summary" role="button" tabindex="0" data-action="toggle" aria-label="Show details for @r.Site.Name">
+            <span class="caret" aria-hidden="true"></span>
+            <partial name="_Summary" model="r" />
+        </div>
+        <div class="row-more">
+            <div class="more-main">
+                <div class="meta">Reported @DashboardModel.Local(e.SubmittedUtc) · @e.DispatcherLabel · @e.DispatcherName · @e.ReportType</div>
                 <div class="chips">
                     @if (e.PeopleOnSite is not null) { <span class="chip">People on site: @e.PeopleOnSite</span> }
-                    @if (e.MajorInjuries == true) { <span class="chip bad">Major injuries</span> }
-                    @if (e.Trapped == true) { <span class="chip bad">Trapped</span> }
-                    @if (e.CanRemainOnSite == false) { <span class="chip bad">Cannot remain on site</span> }
-                    @if (e.MajorPropertyDamage == true) { <span class="chip bad">Major property damage</span> }
                     @if (e.MajorInjuries == false && e.Trapped == false && e.CanRemainOnSite == true && e.MajorPropertyDamage == false) { <span class="chip ok">No major issues reported</span> }
                 </div>
                 @if (e.InjuryDetails is not null) { <div class="detail"><b>Injuries:</b> @e.InjuryDetails</div> }
@@ -33,10 +51,8 @@
                 @if (e.EvacuationLocation is not null) { <div class="detail"><b>Evacuating to:</b> @e.EvacuationLocation</div> }
                 @if (e.DispatchNotes is not null) { <div class="detail"><b>Update:</b> @e.DispatchNotes</div> }
                 @if (e.UnmetNeeds is not null) { <div class="detail"><b>Needs:</b> @e.UnmetNeeds</div> }
-                <div class="assigned">
-                    <b>Assigned:</b> @(r.Triage?.AssignedTo ?? "Unassigned")@(r.Triage?.AssignedIndividual is { } who ? " · " + who : "")
-                    @if (r.Triage?.Notes is { } n) { <div class="detail"><b>Triage notes:</b> @n</div> }
-                </div>
+                @if (r.Triage?.Notes is { } n) { <div class="detail"><b>Triage notes:</b> @n</div> }
+
                 <div class="triage-panel" hidden data-site="@r.Site.Id">
                     <label>Assigned to
                         <select name="assignedTo">
@@ -53,34 +69,32 @@
             <div class="row-actions">
                 <button type="button" class="btn btn-secondary btn-small" data-action="triage">Triage</button>
                 <a class="btn btn-secondary btn-small" href="/?from=@e.Id" title="Open the dispatch form with this report's answers filled in">Update</a>
-            </div>
-        </div>
-        @if (r.Earlier.Count > 0)
-        {
-            <div class="earlier" hidden>
-                @foreach (var p in r.Earlier)
+                @if (r.Earlier.Count > 0)
                 {
-                    <div class="earlier-item">
-                        <div class="meta">@DashboardModel.Local(p.SubmittedUtc) · @p.DispatcherLabel · @p.DispatcherName · @p.ReportType</div>
-                        <div class="detail">
-                            People: @(p.PeopleOnSite ?? "—") · Injuries: @(YN(p.MajorInjuries) is { Length: > 0 } a ? a : "—") · Trapped: @(YN(p.Trapped) is { Length: > 0 } b ? b : "—") ·
-                            Can remain: @(YN(p.CanRemainOnSite) is { Length: > 0 } c ? c : "—") · Damage: @(YN(p.MajorPropertyDamage) is { Length: > 0 } d ? d : "—")
-                        </div>
-                        @if (p.InjuryDetails is not null) { <div class="detail"><b>Injuries:</b> @p.InjuryDetails</div> }
-                        @if (p.TrappedLocation is not null) { <div class="detail"><b>Trapped at:</b> @p.TrappedLocation</div> }
-                        @if (p.EvacuationLocation is not null) { <div class="detail"><b>Evacuating to:</b> @p.EvacuationLocation</div> }
-                        @if (p.DispatchNotes is not null) { <div class="detail"><b>Update:</b> @p.DispatchNotes</div> }
-                        @if (p.UnmetNeeds is not null) { <div class="detail"><b>Needs:</b> @p.UnmetNeeds</div> }
-                    </div>
+                    <button type="button" class="btn btn-secondary btn-small" data-action="history" aria-expanded="false">Earlier (@r.Earlier.Count)</button>
                 }
             </div>
-        }
+            @if (r.Earlier.Count > 0)
+            {
+                <div class="earlier" hidden>
+                    @foreach (var p in r.Earlier)
+                    {
+                        <div class="earlier-item">
+                            <div class="meta">@DashboardModel.Local(p.SubmittedUtc) · @p.DispatcherLabel · @p.DispatcherName · @p.ReportType</div>
+                            <div class="detail">
+                                People: @Dash(p.PeopleOnSite) · Injuries: @Dash(YN(p.MajorInjuries)) · Trapped: @Dash(YN(p.Trapped)) ·
+                                Can remain: @Dash(YN(p.CanRemainOnSite)) · Damage: @Dash(YN(p.MajorPropertyDamage))
+                            </div>
+                            @if (p.InjuryDetails is not null) { <div class="detail"><b>Injuries:</b> @p.InjuryDetails</div> }
+                            @if (p.TrappedLocation is not null) { <div class="detail"><b>Trapped at:</b> @p.TrappedLocation</div> }
+                            @if (p.EvacuationLocation is not null) { <div class="detail"><b>Evacuating to:</b> @p.EvacuationLocation</div> }
+                            @if (p.DispatchNotes is not null) { <div class="detail"><b>Update:</b> @p.DispatchNotes</div> }
+                            @if (p.UnmetNeeds is not null) { <div class="detail"><b>Needs:</b> @p.UnmetNeeds</div> }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
     </article>
 }
-@if (Model.Incident is not null && Model.NotHeardFrom.Count > 0)
-{
-    <details class="unreported card">
-        <summary>Not heard from yet (@Model.NotHeardFrom.Count)</summary>
-        <ul>@foreach (var s in Model.NotHeardFrom) { <li>@s.Name <span class="meta">Zone @s.Zone</span></li> }</ul>
-    </details>
-}
+</div>
