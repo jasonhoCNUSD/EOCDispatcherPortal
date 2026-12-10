@@ -21,3 +21,9 @@ playwright-report/
 _framework/test-reports/latest.html
 _framework/test-reports/.trx/
 _framework/test-reports/.shots/
+
+# App data (SQLite databases are runtime data, never source)
+App_Data/
+*.db
+*.db-shm
+*.db-wal

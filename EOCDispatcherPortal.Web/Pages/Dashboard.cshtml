@@ -1,0 +1,60 @@
+@page
+@model EOCDispatcherPortal.Web.Pages.DashboardModel
+@{ ViewData["Title"] = "Dashboard"; ViewData["HideMenu"] = true; }
+@{
+    var state = Model.Incident is null ? "none" : Model.IncidentIsCurrent ? "open" : "closed";
+}
+<div class="dash-top">
+    <div class="dash-info">
+        <h1 class="dash-title"><span id="inc-name">@(Model.Incident?.Name ?? "No reports yet")</span> <small id="inc-state">@(state == "closed" ? "· closed" : "")</small></h1>
+        <div class="dash-incident">
+            Dashboard
+            @if (Model.Incident is not null) { <span>· <span id="inc-reported">@Model.AllRows.Count</span> of <span id="inc-total">@(Model.AllRows.Count + Model.NotHeardFrom.Count)</span> sites reported</span> }
+        </div>
+    </div>
+    <div class="dash-actions">
+        <span class="clock" id="clock" aria-label="Current time"></span>
+        <span class="seg" role="radiogroup" aria-label="View">
+            <label><input type="radio" name="View" value="compact" form="filters" checked="@(Model.View == "compact")" /><span>Compact</span></label>
+            <label><input type="radio" name="View" value="detail" form="filters" checked="@(Model.View == "detail")" /><span>Detailed</span></label>
+        </span>
+        <a class="btn btn-secondary btn-small" id="open-notheard" href="/Dashboard/NotHeard" target="_blank" data-popout="notheard">Not heard from (<span id="cnt-notheard">@Model.NotHeardFrom.Count</span>) &#8599;</a>
+        <a class="btn btn-secondary btn-small" id="open-heard" href="/Dashboard/Heard" target="_blank" data-popout="heard">Heard from (<span id="cnt-heard">@Model.AllRows.Count</span>) &#8599;</a>
+        <button type="button" class="btn btn-secondary btn-small" id="fs-button" title="Hide the header and use the whole screen (F)">Full screen</button>
+        <span class="conn" id="conn">connecting…</span>
+    </div>
+</div>
+
+<div class="new-bar" id="new-bar" hidden role="status"></div>
+
+<form method="get" class="dash-filters" id="filters">
+    <fieldset class="status-filter">
+        <legend>Status</legend>
+        @foreach (var s in Model.Statuses.Reverse())
+        {
+            <label class="status-pick @EOCDispatcherPortal.Web.Pages.DashboardModel.StatusClass(s)"><input type="checkbox" name="Status" value="@s" checked="@Model.Status.Contains(s)" /> @s</label>
+        }
+    </fieldset>
+    <label>Sort
+        <select name="Sort">
+            <option value="time" selected="@(Model.Sort == "time")">Time submitted</option>
+            <option value="status" selected="@(Model.Sort == "status")">Status</option>
+        </select>
+    </label>
+    <label>Order
+        <select name="Dir">
+            <option value="desc" selected="@(Model.Dir != "asc")">Newest / most severe first</option>
+            <option value="asc" selected="@(Model.Dir == "asc")">Oldest / least severe first</option>
+        </select>
+    </label>
+    <a href="/Dashboard?View=compact" class="btn btn-secondary btn-small" id="reset-view">Reset</a>
+</form>
+
+<div id="rows" data-view="@Model.View">
+    <partial name="_Rows" model="Model" />
+</div>
+@Html.AntiForgeryToken()
+@section Scripts {
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

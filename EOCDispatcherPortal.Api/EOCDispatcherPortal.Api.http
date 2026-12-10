@@ -1,6 +1,0 @@
-@EOCDispatcherPortal.Api_HostAddress = http://localhost:5195
-
-GET {{EOCDispatcherPortal.Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###

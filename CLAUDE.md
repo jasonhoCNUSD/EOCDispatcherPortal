@@ -8,7 +8,15 @@ the rules plus this project's specific facts).
 
 # EOCDispatcherPortal
 
-[One-paragraph summary of what this project does and who it's for.]
+A standalone Razor Pages web app for the CNUSD Emergency Operations Center (EOC). Radio dispatchers (five seats, Dispatcher 1-5, each normally covering Zone 1-5) take status reports from about 58 schools and sites over the radio and type them into a form. Reports are append-only and are grouped into incidents (a new incident starts when an admin closes the last one, or after more than 2 days with no reports). A live dashboard shows one row per site with its latest report (earlier reports one click away), an automatic status (No Action, Delayed, Urgent, Immediate) set by rules in `appsettings.json`, and editable triage fields (Assigned To, Assigned Individual, Notes). It has tabs (All, Watchlist, Unassigned, and one per team in `Eoc:Teams`, each with a count and a red number for Urgent/Immediate sites; the Watchlist is the sites a person marked with the eye icon on a row, kept per browser in the `eoc_watch` cookie that `dashboard.js` writes and `DashboardModel.Watched` reads, never stored on the server), a Compact view (one line per site: status, name, zone, assignment, warning flags, time; click to drill down) and a Detailed view, status filters and sorting, a Full screen mode for projectors (hides the header and footer; also the F key), and two pop-out windows: Not heard from and Heard from. The tab, filters and view are kept in the address and remembered per browser, and the dashboard changes in place (no page reload). There is no sign-in. It runs on a local IIS server (for example `http://do-eoc`) that must keep working with the internet down, so every script and style is served from the app itself (no CDN).
+
+**How the code is laid out** (`EOCDispatcherPortal.Web`): `Data/` (EF Core entities, `EocDbContext`, the seeded school list, migrations), `Services/` (`DashboardService` loads what the dashboard and its pop-outs show, `IncidentPolicy` for the incident rules, `IncidentService`, `EntryService` for saving a report, `StatusEvaluator` for the status rules, `DispatcherSession` for the cookie), `Hubs/DashboardHub` (SignalR), `Pages/` (`Index` = the dispatcher form, `Dispatch/Setup` = name, seat and zones, `Dashboard` with `Dashboard/NotHeard` and `Dashboard/Heard` pop-out pages, `Admin/` = name prompt, schools & sites, incidents, audit trail, and `Admin/IncidentReport`, a printable record of one incident: reports oldest first, grouped by zone then school name, printed to PDF through the browser's Print dialog so no PDF library is needed), `wwwroot/js` (`form.js` branching, `checklist.js` the dispatcher's private checklist (ticks, a note per school, general notes) kept only in that browser's localStorage, never sent to the server, shared with the `/Checklist` pop-out window through the browser's storage event, `dashboard.js` tabs/views/full screen/live updates, `popout.js` live updates for the two pop-out windows) and `wwwroot/lib/signalr` (the SignalR browser client, copied in so it works offline).
+
+**Settings in `appsettings.json` (section `Eoc`).** `DatabasePath` is the SQLite file, different per environment (kept under `Eoc`, not `ConnectionStrings`, because the shared settings checker applies SQL Server rules to `ConnectionStrings`). The rest are the same in every environment, so they live in the base file: `Zones` (add a number to add a zone; dispatcher N defaults to zone N), `NewIncidentAfterDays`, `Teams` (the Assigned To list), `Statuses` (least to most severe) and `StatusRules`. A status rule is a status plus conditions that must all be true; when several rules match, the most severe status wins (so major injuries = Immediate beats any Urgent). `Delayed` has no rule yet: the owner will supply it. The schools and which zone each is in are data (the `Sites` table), seeded by the first migration and edited on the admin Schools & sites page (sites are hidden, never deleted, because reports refer to them). An incident is named with the date first (`IncidentPolicy.DefaultName`, e.g. `2026-12-08 Incident`) so names sort in date order (renaming enforces this through `IncidentPolicy.IsValidName`: a real `yyyy-MM-dd` date first, anything after it), and the dashboard shows that name as its title; `dashboard.js` clears the saved status filters when it sees a different incident id than last time (the tab, sort and view carry over). An incident stays open until an admin closes it or nothing is reported for `NewIncidentAfterDays`; reopening sets `ReopenedUtc`, which counts as activity, and only the newest incident can be reopened.
+
+**Navigation is deliberately one-way.** There is no top navigation bar. The form (`/`) is the easy page: its header has a menu icon that opens a link to the dashboard (`/Dashboard`, a stable URL for desktop shortcuts). The dashboard shows no menu and no link back to the form, so getting there takes typing the address (the per-row Update button, which opens the form pre-filled, is the one exception). The admin pages live at `/Admin` and no page or menu links to them (a test checks this); people have to know the address.
+
+**Reports are append-only.** `EocDbContext` refuses to save a change to or deletion of a `StatusEntry`. Anything editable (assignment, notes) lives in `SiteTriage`, one row per site per incident.
 
 ## AI Development Standards
 
@@ -17,13 +25,12 @@ This project follows CNUSD's AI-Assisted Development Standards
 lives there — this section states the project-specific facts and the rules that apply to every
 change here.
 
-**Approved stack for this project:** [list only what this project actually uses, e.g. "ASP.NET
-Core Razor Pages UI, MS SQL Server via EF Core, OIDC via Entra ID, PowerShell for deploy scripts."
-Delete stack lines this project doesn't use.]
+**Approved stack for this project:** ASP.NET Core Razor Pages UI (.NET 10), SignalR for live dashboard updates (browser client copied into `wwwroot/lib`), SQLite via EF Core (see the exception below), no sign-in, Serilog, PowerShell for deploy scripts.
 
 **Approved Exceptions** (deviations from the standard stack — add a dated entry whenever one is
 needed, don't deviate silently):
-- [none yet]
+- 2026-12-08 (owner: Jason Ho): **SQLite instead of SQL Server.** The EOC server is a small local IIS box that must work offline and holds little data (about 100 incidents a year), so a single database file is simpler than running SQL Server. Consequences: (1) the app creates its data folder and **applies its own EF migrations on startup**, because the shared installer only knows how to run migrations against SQL Server; (2) `_framework/deploy/app-manifest.json` has no `databases` entry, and a `manualSteps` entry asks the installer to give the app's account write access to the data folder; (3) the database file is never copied between environments.
+- 2026-12-08 (owner: Jason Ho): **No sign-in.** Anyone on the EOC network can open the form and dashboard; dispatchers type their name. This is deliberate (nothing may slow a dispatcher down in an emergency). Reports cannot be edited or deleted, which is what keeps this safe. The admin pages have no password either: `AdminGateFilter` makes anyone who arrives type their name first (kept in a 12-hour cookie), and every admin change is written to the append-only `AuditEntry` table with that name. This is a guard against jumping into the wrong area by accident, not security, and the owner accepts that.
 
 **Branching:** `main` is always releasable, no direct pushes. `feature/*`/`fix/*` branch off
 `main` via PR. `release/<version>` branches cut from `main` to stabilize a release; RC tags
@@ -156,7 +163,7 @@ setting is one of three kinds:
 
 - **Same everywhere:** its real value, in `appsettings.json`.
 - **Different per environment, not secret:** `"__ENV__"` in `appsettings.json`, with the real value in
-  each of `appsettings.Development.json`, `appsettings.Test.json`, `appsettings.Staging.json` and
+  each of `appsettings.Development.json`, `appsettings.Staging.json` and
   `appsettings.Production.json`.
 - **Secret:** `"__SECRET_<NAME>__"` in `appsettings.json` (or, for a secret that exists in only some
   environments, in that environment's file), never a real value, named after what it

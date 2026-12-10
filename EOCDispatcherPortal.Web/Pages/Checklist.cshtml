@@ -1,0 +1,5 @@
+@page
+@model EOCDispatcherPortal.Web.Pages.ChecklistModel
+@{ Layout = "_PopupLayout"; ViewData["Title"] = "My checklist"; }
+<partial name="_Checklist" model="new ChecklistPanel(Model.Sites, null, true)" />
+@section Scripts { <script src="~/js/checklist.js" asp-append-version="true"></script> }

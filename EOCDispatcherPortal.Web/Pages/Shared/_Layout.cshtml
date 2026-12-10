@@ -1,52 +1,56 @@
-﻿<!DOCTYPE html>
+@inject IHttpContextAccessor Http
+@{
+    var me = Http.HttpContext is { } ctx ? EOCDispatcherPortal.Web.Services.DispatcherSession.Read(ctx.Request) : null;
+    // The dashboard is reached from the form's menu. The dashboard itself shows no menu, so getting from there to the form is deliberate.
+    var showMenu = ViewData["HideMenu"] as bool? != true;
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - EOCDispatcherPortal.Web</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] — EOC Status Reports</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/EOCDispatcherPortal.Web.styles.css" asp-append-version="true" />
+    <link rel="icon" type="image/png" href="~/images/cnusd-logo.png" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">EOCDispatcherPortal.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
+<div class="shell">
+    <header class="header">
+        <div class="header-left">
+            <img src="~/images/cnusd-logo-white.png" alt="CNUSD" class="header-logo" />
+            <div class="header-divider"></div>
+            <div class="header-title">
+                <span class="header-title-prefix">Corona-Norco USD</span>
+                <span class="header-title-name">EOC Status Reports</span>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - EOCDispatcherPortal.Web - <a asp-area="" asp-page="/Privacy">Privacy</a>
         </div>
-    </footer>
-
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-
-    @await RenderSectionAsync("Scripts", required: false)
+        <div class="header-right">
+            @if (ViewData["AdminName"] is string adminName)
+            {
+                <span class="who">Admin · @adminName</span>
+            }
+            else if (me is not null)
+            {
+                <span class="who">D@(me.Seat) · @me.Name · Zone@(me.Zones.Count > 1 ? "s" : "") @string.Join(", ", me.Zones.Order())<a href="/Dispatch/Setup">Change</a></span>
+            }
+            @if (showMenu)
+            {
+                <div class="menu">
+                    <button type="button" class="menu-button" id="menu-button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="menu-panel">
+                        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none" /></svg>
+                    </button>
+                    <div class="menu-panel" id="menu-panel" role="menu" hidden>
+                        <a role="menuitem" href="/Dashboard">Dashboard</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </header>
+    <main class="main">@RenderBody()</main>
+    <footer class="footer"><span>&copy; @DateTime.Now.Year Corona-Norco Unified School District &nbsp;·&nbsp; EOC Status Reports</span></footer>
+</div>
+@if (showMenu) { <script src="~/js/menu.js" asp-append-version="true"></script> }
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

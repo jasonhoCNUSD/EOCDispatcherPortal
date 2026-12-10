@@ -1,10 +1,69 @@
-﻿@page
-@model IndexModel
-@{
-    ViewData["Title"] = "Home page";
-}
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+@page
+@model EOCDispatcherPortal.Web.Pages.IndexModel
+@{ ViewData["Title"] = "Dispatch form"; var f = Model.Input; }
+<div class="page-header page-header-row">
+    <div>
+        <h1 class="page-title">Site to EOC Status Report</h1>
+        <p class="page-subtitle">Enter what the site reports on the radio. Nothing is required. Send an update any time.</p>
+    </div>
+    <button type="button" class="btn btn-secondary" id="checklist-toggle" aria-controls="checklist" aria-expanded="false">Checklist <span id="checklist-count"></span></button>
 </div>
+@if (Model.Saved is not null) { <div class="notice notice-ok">@Model.Saved</div> }
+@if (Model.PrefilledFrom is not null) { <div class="notice notice-warn">Started from the earlier report for @Model.PrefilledFrom. Change what is different and save as a new report.</div> }
+<div class="form-layout">
+<form method="post" class="card form-card" id="report-form">
+    <div class="field">
+        <label for="SiteId">School or site <span class="report-type" id="report-type" hidden></span></label>
+        <select id="SiteId" name="Input.SiteId">
+            <option value="">Select a school or site</option>
+            @foreach (var zoneGroup in Model.Sites.GroupBy(s => s.Zone))
+            {
+                <optgroup label="Zone @zoneGroup.Key">
+                    @foreach (var s in zoneGroup) { <option value="@s.Id" selected="@(f.SiteId == s.Id)">@s.Name</option> }
+                </optgroup>
+            }
+        </select>
+        <span class="field-validation-error" style="color:#b91c1c" asp-validation-for="Input.SiteId"></span>
+        <div style="margin-top:8px"><button type="button" class="btn btn-secondary btn-small" id="copy-last" hidden>Fill in from this site's last report</button></div>
+    </div>
+
+    <div class="field">
+        <label for="PeopleOnSite">Number of people on site?</label>
+        <input type="text" id="PeopleOnSite" name="Input.PeopleOnSite" value="@f.PeopleOnSite" maxlength="50" />
+    </div>
+
+    <partial name="_YesNo" model='("MajorInjuries", "Any major injuries to report?", f.MajorInjuries)' />
+    <div class="followup" data-depends="Input.MajorInjuries" data-value="true" hidden>
+        <div class="field"><label for="InjuryDetails">Injury details</label><textarea id="InjuryDetails" name="Input.InjuryDetails" maxlength="2000">@f.InjuryDetails</textarea></div>
+    </div>
+
+    <partial name="_YesNo" model='("Trapped", "Anyone trapped?", f.Trapped)' />
+    <div class="followup" data-depends="Input.Trapped" data-value="true" hidden>
+        <div class="field"><label for="TrappedLocation">Location of trapped people?</label><textarea id="TrappedLocation" name="Input.TrappedLocation" maxlength="2000">@f.TrappedLocation</textarea></div>
+    </div>
+
+    <partial name="_YesNo" model='("CanRemainOnSite", "Can you safely remain on site?", f.CanRemainOnSite)' />
+    <div class="followup" data-depends="Input.CanRemainOnSite" data-value="false" hidden>
+        <div class="field"><label for="EvacuationLocation">If not, provide off-site evacuation location</label><textarea id="EvacuationLocation" name="Input.EvacuationLocation" maxlength="2000">@f.EvacuationLocation</textarea></div>
+    </div>
+
+    <partial name="_YesNo" model='("MajorPropertyDamage", "Is there major property damage?", f.MajorPropertyDamage)' />
+
+    <div class="field">
+        <label for="DispatchNotes">Brief update (dispatch notes)</label>
+        <textarea id="DispatchNotes" name="Input.DispatchNotes" maxlength="4000">@f.DispatchNotes</textarea>
+    </div>
+    <div class="field">
+        <label for="UnmetNeeds">Do you have any immediate / unmet needs?</label>
+        <textarea id="UnmetNeeds" name="Input.UnmetNeeds" maxlength="4000">@f.UnmetNeeds</textarea>
+    </div>
+
+    <button class="btn" type="submit">Submit report</button>
+</form>
+
+<partial name="_Checklist" model="new ChecklistPanel(Model.Sites, Model.SavedSiteId, false)" />
+</div>
+@section Scripts {
+    <script src="~/js/form.js" asp-append-version="true"></script>
+    <script src="~/js/checklist.js" asp-append-version="true"></script>
+}

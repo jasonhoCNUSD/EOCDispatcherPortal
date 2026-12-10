@@ -1,0 +1,19 @@
+@using EOCDispatcherPortal.Web.Pages
+@using EOCDispatcherPortal.Web.Services
+@model DashboardRow
+@{
+    var r = Model; var e = r.Latest;
+    var who = r.Triage?.AssignedTo;
+    var person = r.Triage?.AssignedIndividual;
+}
+<span class="status-badge @DashboardModel.StatusClass(r.Status)">@r.Status</span>
+<h3>@r.Site.Name</h3>
+<span class="zone-tag">Z@(r.Site.Zone)</span>
+<span class="assign@(who is null ? " none" : "")">@(who ?? "Unassigned")@(person is null ? "" : " · " + person)</span>
+<span class="flags">
+    @if (e.MajorInjuries == true) { <span class="chip bad">Injuries</span> }
+    @if (e.Trapped == true) { <span class="chip bad">Trapped</span> }
+    @if (e.CanRemainOnSite == false) { <span class="chip bad">Can't stay</span> }
+    @if (e.MajorPropertyDamage == true) { <span class="chip bad">Damage</span> }
+</span>
+<span class="when" title="@DashboardModel.Local(e.SubmittedUtc) · @e.DispatcherLabel · @e.DispatcherName">@DashboardModel.Short(e.SubmittedUtc)@(r.Earlier.Count > 0 ? $" · +{r.Earlier.Count}" : "")</span>

@@ -1,0 +1,18 @@
+@model EOCDispatcherPortal.Web.Pages.Dashboard.NotHeardModel
+<div class="popout-head">
+    <h1>Not heard from yet <span class="tab-count">@Model.Sites.Count</span></h1>
+    <div class="meta">@(Model.Incident is null ? "No reports yet" : Model.Incident.Name) · updates by itself</div>
+</div>
+@if (Model.Sites.Count == 0)
+{
+    <div class="card">Every site has reported.</div>
+}
+<div class="zone-columns">
+@foreach (var zone in Model.Sites.GroupBy(s => s.Zone))
+{
+    <section class="card zone-block">
+        <h2>Zone @zone.Key <span class="meta">@zone.Count()</span></h2>
+        <ul>@foreach (var s in zone) { <li>@s.Name</li> }</ul>
+    </section>
+}
+</div>

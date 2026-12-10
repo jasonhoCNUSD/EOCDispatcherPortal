@@ -1,0 +1,13 @@
+@page
+@model EOCDispatcherPortal.Web.Pages.Admin.IndexModel
+@{ ViewData["Title"] = "Admin"; }
+<partial name="_AdminNav" />
+<div class="page-header">
+    <h1 class="page-title">Admin</h1>
+    <p class="page-subtitle">Everything you change here is recorded in the audit trail with your name.</p>
+</div>
+<div class="admin-cards">
+    <a class="card admin-card" href="/Admin/Sites"><h2>Schools &amp; sites</h2><p>@Model.SiteCount shown on the form@(Model.HiddenCount > 0 ? $", {Model.HiddenCount} hidden" : ""). Add, rename, move to another zone, hide or show.</p></a>
+    <a class="card admin-card" href="/Admin/Incidents"><h2>Incidents</h2><p>@Model.IncidentCount so far. Rename, close or reopen an incident.</p></a>
+    <a class="card admin-card" href="/Admin/Audit"><h2>Audit trail</h2><p>Who changed what, and when.</p></a>
+</div>

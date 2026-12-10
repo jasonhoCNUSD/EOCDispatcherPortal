@@ -1,0 +1,37 @@
+@page
+@model EOCDispatcherPortal.Web.Pages.Admin.IncidentsModel
+@{ ViewData["Title"] = "Incidents"; string Local(DateTime u) => DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime().ToString("M/d/yyyy h:mm tt"); }
+<partial name="_AdminNav" />
+<div class="page-header">
+    <h1 class="page-title">Incidents</h1>
+    <p class="page-subtitle">An incident stays open until it is closed here, or until nothing has been reported for @Model.GapDays days. Closing means the next report starts a new incident. Only the newest incident can be reopened.</p>
+    <p class="page-subtitle">A name always starts with the date as year-month-day (for example <em>2026-12-08 Corona Wilderness Fire</em>); you can change the date or the words after it, but not the format. That keeps incidents in date order and easy to find.</p>
+</div>
+@if (Model.Message is not null) { <div class="notice notice-ok">@Model.Message</div> }
+@if (Model.Error is not null) { <div class="notice notice-warn">@Model.Error</div> }
+@if (Model.Rows.Count == 0) { <div class="card">No incidents yet. The first report starts one.</div> }
+@foreach (var r in Model.Rows)
+{
+    var i = r.Incident;
+    <div class="card incident-card" data-incident="@i.Id">
+        <form method="post" asp-page-handler="Rename" class="incident-rename">
+            <input type="hidden" name="id" value="@i.Id" />
+            <input type="text" name="name" value="@i.Name" maxlength="200" pattern="\d{4}-\d{2}-\d{2}( .*)?" title="Start with the date as year-month-day, like 2026-12-08, then anything you like" placeholder="2026-12-08 Corona Wilderness Fire" aria-label="Name of incident @i.Id" />
+            <button class="btn btn-secondary btn-small" type="submit">Rename</button>
+        </form>
+        <div class="meta">
+            @r.State · @r.Reports report@(r.Reports == 1 ? "" : "s") · started @Local(i.StartedUtc) · last report @Local(i.LastEntryUtc)@(i.ClosedUtc is { } c ? $" · closed {Local(c)}" : "")
+        </div>
+        <div class="incident-actions">
+            <a class="btn btn-secondary btn-small" href="/Admin/IncidentReport?id=@i.Id" target="_blank" title="A printable record of every report in this incident, to print or save as a PDF">Export / print</a>
+            @if (i.ClosedUtc is null)
+            {
+                <form method="post" asp-page-handler="Close"><input type="hidden" name="id" value="@i.Id" /><button class="btn btn-small" type="submit">Close incident</button></form>
+            }
+            else if (r.IsLatest)
+            {
+                <form method="post" asp-page-handler="Reopen"><input type="hidden" name="id" value="@i.Id" /><button class="btn btn-secondary btn-small" type="submit">Reopen</button></form>
+            }
+        </div>
+    </div>
+}

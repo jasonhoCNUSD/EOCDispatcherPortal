@@ -1,0 +1,14 @@
+@using EOCDispatcherPortal.Web.Pages
+@model EOCDispatcherPortal.Web.Pages.Dashboard.HeardModel
+<div class="popout-head">
+    <h1>Heard from <span class="tab-count">@Model.Rows.Count</span></h1>
+    <div class="meta">@(Model.Incident is null ? "No reports yet" : Model.Incident.Name) · latest status for each site · updates by itself</div>
+</div>
+@if (Model.Rows.Count == 0) { <div class="card">Nothing has been reported yet.</div> }
+@foreach (var r in Model.Rows)
+{
+    <article class="site-row heard-row @DashboardModel.StatusClass(r.Status)">
+        <div class="row-summary static"><partial name="_Summary" model="r" /></div>
+        @if (r.Latest.DispatchNotes is { } note) { <div class="heard-note">@note</div> }
+    </article>
+}
