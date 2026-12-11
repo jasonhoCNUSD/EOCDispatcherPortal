@@ -85,7 +85,7 @@ pull request is merged with a merge commit, by a person) deletes the branch and 
 `main`. This framework assumes one person works on the project at a time, on one PC, with one change in progress. If a script warns about unfinished branches on GitHub or unpushed commits on `main`, stop and tell the person in plain English; do not push around it, and never force-push or reset `main`. Never tag by hand, never skip a failing check, never merge the release pull request except through `Merge-PullRequest.ps1` after the person says yes, and never edit the
 release branch except to fix what a release candidate found.
 
-**New machine / new person setup is scripted** — see `_framework/docs/GETTING-STARTED.md` at the repo root,
+**New machine / new person setup is scripted** — see `_framework/docs/1-setup-computer.md` and `2-start-project.md` (five wizards, one per step: `1-Setup-Computer.ps1` and `2-Start-Project.ps1` in `C:\CNUSDCode\project-template`, then `3-Test-Project.ps1`, `4-Package-Project.ps1` and `5-Finish-Project.ps1` in `_framework/scripts/`), and
 `_framework/scripts/` (`Setup.ps1`, `bootstrap-machine.ps1`, `setup-secrets.ps1`, `verify-setup.ps1`, `Test-AppSettings.ps1`, `New-TestReport.ps1`).
 
 **Where files live.** Only the project itself and what tools require sit at the repo root: `CLAUDE.md`, `README.md`,
@@ -222,8 +222,8 @@ connection string; the app connects as the account it runs as). Every database i
   `efContext`, `startupApp` in the manifest). Adding EF for the first time, in one change: add
   `Microsoft.EntityFrameworkCore.SqlServer` and `Microsoft.EntityFrameworkCore.Design` (same
   version), run `dotnet tool install dotnet-ef --version <same major.minor>.*`, add the manifest
-  entry, and put the database step back into `_framework/docs/GETTING-STARTED.md`: copy each `{{#database}}` ...
-  `{{/database}}` block from `C:\CNUSDCode\project-template\templates\_framework/docs/GETTING-STARTED.md` into the same
+  entry, and put the database rows back into `_framework/docs/TROUBLESHOOTING.md`: copy each `{{#database}}` ...
+  `{{/database}}` block from `C:\CNUSDCode\project-template\templates\TROUBLESHOOTING.md` into the same
   place (without the marker lines). A project without a database leaves those blocks out, so nobody
   is told to run `Update-Database.ps1` for a database that doesn't exist. Stored procedures and views go in migrations too (`migrationBuilder.Sql(...)`).
 - **Owned by another system** (SIS, a vendor product, shared reporting): `"migrations": false`. This

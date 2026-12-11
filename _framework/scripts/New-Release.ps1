@@ -110,7 +110,7 @@ function Get-Counts($JsonFile) {
     return [pscustomobject]@{ Total = $total; Passed = $passed; Commit = $s.commit }
 }
 function Test-WorkingTreeClean {
-    return (-not (GitText @('status', '--porcelain')))
+    return (-not (GitText @('status', '--porcelain', '--', '.', ':(exclude)_framework/prompts')))
 }
 function Get-CoverageSection {
     if (-not (Test-Path $Cov)) { return $null }

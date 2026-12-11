@@ -147,7 +147,7 @@ if (Test-Path $teFile) {
 #   committed          nothing uncommitted, but not an official record (an everyday check of one exact commit)
 #   unknown            git could not be read, so nothing can be said about the code
 #   uncommitted        files differ from the last commit, so the result cannot be traced to one commit
-$dirtyLines = @((GitText @('status', '--porcelain', '--', '.', ":(exclude)$OutDir")) -split "`n" | ForEach-Object { $_.TrimEnd() } | Where-Object { $_ } | ForEach-Object { $_ -replace '^\s*\S{1,2}\s+', '' })
+$dirtyLines = @((GitText @('status', '--porcelain', '--', '.', ":(exclude)$OutDir", ':(exclude)_framework/prompts')) -split "`n" | ForEach-Object { $_.TrimEnd() } | Where-Object { $_ } | ForEach-Object { $_ -replace '^\s*\S{1,2}\s+', '' })
 $dirty = ($dirtyLines.Count -gt 0)
 $nearestTag = GitText @('describe', '--tags', '--abbrev=0')
 $sinceRaw = if ($nearestTag) { GitText @('rev-list', '--count', "$nearestTag..HEAD") } else { '' }

@@ -4,7 +4,7 @@
     pass/fail summary - the scripted version of "did I set this up correctly?"
 
 .DESCRIPTION
-    Part of EOCDispatcherPortal's onboarding scripts (see _framework/docs/GETTING-STARTED.md at the repo root).
+    Part of EOCDispatcherPortal's onboarding scripts (see _framework/docs/ADVANCED.md).
     Run this from a freshly cloned repo, after _framework\scripts\bootstrap-machine.ps1.
 
     Important: this should need no real secrets if the test suite follows the standard pattern

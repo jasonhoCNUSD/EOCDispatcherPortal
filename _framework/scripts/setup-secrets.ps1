@@ -4,7 +4,7 @@
     Safe to re-run; press Enter to keep anything already set.
 
 .DESCRIPTION
-    Part of this project's onboarding scripts (see _framework/docs/GETTING-STARTED.md at the repo root).
+    Part of this project's onboarding scripts (see _framework/docs/ADVANCED.md).
     What it asks comes from the appsettings files themselves (_framework/docs/CONFIGURATION.md):
 
       __ASK_<NAME>__     in appsettings.Development.json - a value that differs per developer, such

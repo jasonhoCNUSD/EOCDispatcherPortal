@@ -21,4 +21,14 @@ if [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
     exit 1
 fi
 
+# The prompt log (_framework/prompts/) is committed with the project, so it must not carry passwords or keys.
+# The logging hook already replaces anything that looks like one; this stops a commit if something is left.
+if git diff --cached --name-only -- _framework/prompts | grep -q '\.md$'; then
+    if [ -f _framework/scripts/Test-PromptLogs.ps1 ] && command -v powershell >/dev/null 2>&1; then
+        if ! powershell -NoProfile -ExecutionPolicy Bypass -File _framework/scripts/Test-PromptLogs.ps1 -Staged; then
+            exit 1
+        fi
+    fi
+fi
+
 exit 0

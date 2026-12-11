@@ -4,7 +4,7 @@
     Does nothing, and says so, for a project that has no EF databases yet. Safe to re-run.
 
 .DESCRIPTION
-    Part of this project's onboarding scripts (see _framework/docs/GETTING-STARTED.md at the repo root). Reads the
+    Part of this project's onboarding scripts (see _framework/docs/ADVANCED.md). Reads the
     "databases" in _framework\deploy\app-manifest.json that have "migrations": true, and for each one runs
     `dotnet ef database update` with the manifest's efContext / startupApp / efProject. The connection
     string comes from the startup app's settings and your own dotnet user-secrets, so run
