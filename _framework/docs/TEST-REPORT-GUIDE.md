@@ -104,7 +104,7 @@ this order:
 2. **What is still the same:** the "unchanged and still passing" tile counts everything that works exactly as at the last release.
 3. **What changed:** read every NEW line. Does it describe what you asked for, **and nothing more**? Anything you asked for that is not listed was not tested. An extra behaviour you did not ask for is a surprise feature.
 4. **Results by feature:** your feature reads CHANGED (with NEW checks). **Every other feature should read UNCHANGED.** That is your evidence the rest of the app was not touched.
-5. **Screenshots** on the browser checks show what a user would see: look at the new ones.
+5. **Screenshots** on the browser checks show what a user would see: look at the new ones. Click a screenshot to enlarge it (click anywhere, or press Esc, to close it).
 
 ### When to investigate (use Claude Code)
 
