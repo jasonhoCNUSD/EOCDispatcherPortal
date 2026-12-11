@@ -5,8 +5,8 @@
     Safe to re-run - every step checks whether it's already done before doing it.
 
 .DESCRIPTION
-    Part of this project's onboarding scripts (see _framework/docs/GETTING-STARTED.md at the repo root).
-    This script does NOT clone this project (it lives inside it - _framework/docs/GETTING-STARTED.md steps 1-2 cover
+    Part of this project's onboarding scripts (see _framework/docs/ADVANCED.md).
+    This script does NOT clone this project (it lives inside it - _framework/docs/1-setup-computer.md covers
     installing Git by hand and cloning). It clones the framework repos beside it, and never handles
     secrets itself - setup-secrets.ps1 does. verify-setup.ps1 is the next step.
 
@@ -22,7 +22,8 @@
     Don't run _framework\scripts\setup-secrets.ps1 at the end.
 #>
 param(
-    [switch]$SkipLocalSettings
+    [switch]$SkipLocalSettings,
+    [switch]$SkipGitHubSignIn   # the 1-Setup-Computer wizard signs in itself, showing the code
 )
 
 $ErrorActionPreference = 'Stop'
@@ -113,7 +114,8 @@ Write-Ok "Git will now use the Windows certificate store"
 # Never stops the setup: without it everything still works, you just cannot open pull requests from the terminal.
 Write-Step "Signing in to the GitHub CLI (gh auth login)"
 $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
-if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+if ($SkipGitHubSignIn) { Write-Skip 'left to the caller' }
+elseif (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
     Write-Warn "gh is not available in this window yet. Close this terminal, open a new one, and re-run this script to finish the GitHub CLI sign-in."
 }
 else {
@@ -172,4 +174,4 @@ elseif (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
 else { & (Join-Path $PSScriptRoot 'setup-secrets.ps1') }
 
 Write-Host "`nMachine bootstrap complete." -ForegroundColor Cyan
-Write-Host "Next: get added as a GitHub collaborator (see _framework/docs/GETTING-STARTED.md step 1), then clone the repo into C:\CNUSDCode and run _framework\scripts\verify-setup.ps1."
+Write-Host "Next: get added as a GitHub collaborator (see _framework/docs/1-setup-computer.md), then clone the repo into C:\CNUSDCode and run _framework\scripts\verify-setup.ps1."

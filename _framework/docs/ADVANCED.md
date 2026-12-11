@@ -1,30 +1,29 @@
-# CNUSD cheat sheet: what to run, and when
+# Advanced: every script, and what the wizards run for you
 
-Everything you might type, in the order you will need it. Find the moment you are at, then run what is
-listed there. Commands are for the terminal inside VS Code unless it says otherwise. `<App>` is your
-project's name.
+Most people only need the five wizards (the README). This page is for running **one piece** by hand, for
+automation, and for understanding what a wizard does underneath. `<App>` is the project's name.
 
-**Where to read more:** the guides are in the
-[`.github` repo](https://github.com/jasonhoCNUSD/.github#readme) (start at its README); the scripts come from
-[`project-template`](https://github.com/jasonhoCNUSD/project-template). Each project carries a copy of
-this sheet and of the files named below.
+## What each wizard runs
 
-| Moment | Jump to |
-|---|---|
-| New computer (developer PC, build server, or Staging/Production) | [1](#1-once-per-computer-which-kind-of-machine-is-it) |
-| Brand-new app | [2](#2-starting-a-brand-new-app) |
-| Joining an existing app | [3](#3-first-time-on-an-existing-app-this-computer) |
-| About to make a change | [4](#4-before-you-change-anything) |
-| Making the change | [5](#5-while-you-make-the-change) |
-| Change is done | [6](#6-after-the-change) |
-| Preparing Staging or Production | [7](#7-preparing-an-environment-do-this-early) |
-| Cutting a release | [8](#8-building-a-release) |
-| Installing on a server | [9](#9-installing-on-a-server-test-staging-production) |
-| Framework has changed | [10](#10-keeping-up-with-the-framework) |
-| Demos and undoing things | [11](#11-demos-and-undoing-things-with-git) |
+| Wizard | Runs, in order | Run a piece alone when |
+|---|---|---|
+| **1-Setup-Computer** (project-template) | `templates\scripts\bootstrap-machine.ps1 -SkipLocalSettings` | You only want the tools reinstalled |
+| **2-Start-Project** (project-template) | `New-DotNetProjectScaffold.ps1` (new) or `gh repo clone` (existing), then `Setup.ps1` (`bootstrap-machine`, `setup-secrets`, `Update-Database`, `verify-setup -Report`, run the site), then `New-FeatureBranch.ps1` | You changed a secret (`setup-secrets.ps1`) or need only the database (`Update-Database.ps1`) |
+| **3-Test-Project** | `Test-AppSettings.ps1`, `New-TestReport.ps1`, plus housekeeping checks | You want one test layer: `dotnet test <App>.UnitTests` |
+| **4-Package-Project** | `Test-AppSettings.ps1 -Environment`, `3-Test-Project`, `gh pr create`, `Merge-PullRequest.ps1`, `New-Release.ps1 -Step Prepare/Ship/Close`, `_framework\deploy\New-ReleasePackage.ps1` | You script a release, or run a single release step |
+| **5-Finish-Project** | git and `gh` checks, `Test-PromptLogs.ps1` | You only want the prompt-log check |
 
----
+On the server, `Install-Release.ps1` (and its `Run-Check.bat` / `Run-Install.bat` shortcuts) is separate and self-contained: it is
+the one thing a Staging or Production server runs, from inside the unzipped package.
 
+Every script has built-in help: `Get-Help .\_framework\scripts\New-Release.ps1 -Full`.
+
+## Framework settings
+
+`project-template\framework-settings.json` holds the GitHub account (`githubOwner`) and the working folder (`workFolder`) the
+wizards use. When projects move to a new account or organization, change it there.
+
+## The individual commands, by moment
 ## 1. Once per computer: which kind of machine is it?
 
 Three kinds of machine exist, and they need very different things. Set up only the kind you have.
@@ -42,7 +41,7 @@ Sections 2 to 8 below are for the first two kinds. **Staging and Production only
 | Run | What it does | Details |
 |---|---|---|
 | Follow the guide | Sets up Git, your GitHub sign-in and VS Code | [ENVIRONMENT-SETUP.md](https://github.com/jasonhoCNUSD/.github/blob/main/ENVIRONMENT-SETUP.md) |
-| `_framework\scripts\bootstrap-machine.ps1` | Installs the GitHub CLI (and signs you in), the .NET SDK and VS Code extensions, and fills in this PC's own settings. Safe to run again. | `_framework/docs/GETTING-STARTED.md` |
+| `_framework\scripts\bootstrap-machine.ps1` | Installs the GitHub CLI (and signs you in), the .NET SDK and VS Code extensions, and fills in this PC's own settings. Safe to run again. | `_framework/docs/TROUBLESHOOTING.md` |
 
 **Test / build server**
 
@@ -81,7 +80,7 @@ development database if it doesn't exist, and ends with the site running. The ta
 | 4 | `git config core.hooksPath _framework/githooks` | Turns on the check that runs before every push |
 | 5 | `_framework\scripts\verify-setup.ps1` | Builds and runs all tests. A clean result proves this computer is set up correctly. Add `-Report` to run the tests through the test report instead (this is what `Setup.ps1` does, so you get your baseline report). How to read it: [TEST-REPORT-GUIDE.md](TEST-REPORT-GUIDE.md). |
 
-Details: `_framework/docs/GETTING-STARTED.md`, [Get a project and credentials](https://github.com/jasonhoCNUSD/.github/blob/main/docs/02-get-a-project-and-credentials.md).
+Details: `_framework/docs/TROUBLESHOOTING.md`, [Get a project and credentials](https://github.com/jasonhoCNUSD/.github/blob/main/docs/02-get-a-project-and-credentials.md).
 
 ## 4. Before you change anything
 
@@ -114,6 +113,7 @@ Details: [Check the baseline](https://github.com/jasonhoCNUSD/.github/blob/main/
 | 1 | `pwsh _framework/scripts/New-TestReport.ps1` | Runs everything again and opens the report. Your feature should read **CHANGED** with **NEW** checks, and every other feature **UNCHANGED**. See [Read the report](https://github.com/jasonhoCNUSD/.github/blob/main/docs/05-read-the-report.md). |
 | 2 | Check `_framework/docs/E2E-COVERAGE.md` | There should be one new plain-English line under `## Unreleased` for any visible behaviour that changed |
 | 3 | `git add <files>` then `git commit -m "feat: <what>"` | Saves the change. Do this **before** the final test report, so the report describes exactly this commit. Start with `feat:`, `fix:`, `chore:`, `docs:`, `test:` or `refactor:`. |
+| 3b | Skim `_framework/prompts/<today> - <session title>.md` | The prompt log is written by itself as you work and committed with your change. Read it once for anything private; the commit is stopped if a password or key is left in it. See `_framework/prompts/README.md`. |
 | 4 | `git push` | Shares the branch. The pre-push check runs the settings check and all tests first. |
 | 5 | `gh pr create --fill` (or ask Claude Code to open a pull request, or use the GitHub website) | Review it. Nobody pushes to `main` directly. If `gh` says you are not signed in, a person must run `gh auth login --hostname github.com --git-protocol https --web` once (a browser opens; Claude cannot do it). |
 | 6 | Ask Claude Code to merge it (`_framework\scripts\Merge-PullRequest.ps1 -Number N -Approval "<your yes>"`) | Claude opens the pull request, stops, and asks "Shall I merge it?" (merging is always its own step). The script checks the pull request is ready, already contains the latest `main`, and that the newest test report ran every check on exactly this commit and passed (if not, it says what to do: bring `main` in, or run the report again), comments who authorized it (Windows user, GitHub account, time, your words) and merges with a merge commit. A bare `gh pr merge` is refused by the project settings. Run it yourself without `-Approval` and it asks for your yes at the keyboard. |
@@ -179,3 +179,17 @@ Never edit a shared script inside a project. A fix belongs in `project-template`
 3. [From idea to production](https://github.com/jasonhoCNUSD/.github/blob/main/docs/09-from-idea-to-production.md): the whole journey on one page.
 4. [POLICY.md](https://github.com/jasonhoCNUSD/.github/blob/main/POLICY.md): the rules and the reasons.
 5. In the project: `CLAUDE.md` (what Claude follows), `_framework/docs/CONFIGURATION.md`, `_framework/docs/TEST-ENVIRONMENT.md`, `_framework/docs/E2E-COVERAGE.md`, `_framework\deploy\APP-MANIFEST.md`, `_framework\deploy\INSTALL-RUNBOOK.md`.
+
+## How the framework assumes you work
+
+The framework is deliberately simple, and that only holds if work happens in one way. **It assumes one person (with Claude Code)
+works on the project at a time, on one PC.** There is never a second copy of the project being changed on another machine, and never
+two changes in progress that touch the same files. If you need that, ask first: it needs rules this framework does not have.
+
+- **One piece of work at a time.** Finish a change (merged pull request) before starting the next. The scripts warn when unfinished
+  branches sit on GitHub, and stop if `main` on this PC holds commits GitHub does not have.
+- **Always start from the latest `main`.** The scripts pull before they branch.
+- **Everything reaches `main` by pull request**, never by pushing to it.
+- **The release pull request must use "Create a merge commit"**, not squash or rebase, or the release tag stops being part of
+  `main`'s history. `New-Release.ps1 -Step Ship` checks this and stops with the fix.
+- **One PC for a release.** Run all release steps from the same clone. Building the package can happen on the Test server: it fetches the tag.

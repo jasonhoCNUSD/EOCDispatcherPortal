@@ -4,7 +4,7 @@
     Safe to re-run: every step checks whether it is already done.
 
 .DESCRIPTION
-    Part of EOCDispatcherPortal's onboarding scripts (see _framework/docs/GETTING-STARTED.md at the repo root). It runs the
+    Part of EOCDispatcherPortal's onboarding scripts (see _framework/docs/ADVANCED.md). It runs the
     individual scripts in order, and stops at the first one that fails, saying which:
 
       1. bootstrap-machine.ps1   installs Git, the GitHub CLI (and signs you in), the .NET SDK, VS Code and its extensions; clones the framework repos
@@ -64,7 +64,7 @@ function Invoke-SetupStep {
     if (-not $ok) {
         Write-Host "`nSetup stopped at: $Name" -ForegroundColor Red
         Write-Host "Fix what is shown above, then run .\_framework\scripts\Setup.ps1 again (it skips what is already done)." -ForegroundColor Red
-        Write-Host "_framework/docs/GETTING-STARTED.md ends with 'If something goes wrong'." -ForegroundColor Red
+        Write-Host "_framework/docs/TROUBLESHOOTING.md lists common errors." -ForegroundColor Red
         exit 1
     }
 }
@@ -161,6 +161,12 @@ if (-not $NoRun) {
         }
         $global:LASTEXITCODE = 0
     }
+}
+
+# Remember that this computer has been set up, so 2-Start-Project.ps1 does not repeat it. Lives inside .git, so it is never committed.
+$marker = Join-Path $repoRoot '.gitramework-setup.json'
+if (Test-Path (Join-Path $repoRoot '.git')) {
+    @{ date = (Get-Date).ToString('s'); tests = (-not $SkipTests); user = $env:USERNAME } | ConvertTo-Json | Set-Content $marker -Encoding ASCII
 }
 
 Write-Host "`n========================================" -ForegroundColor Cyan

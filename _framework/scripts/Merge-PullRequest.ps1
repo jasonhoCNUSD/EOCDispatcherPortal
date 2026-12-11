@@ -133,7 +133,15 @@ if (-not $isRelease) {
         if (-not (Test-Path $note)) { Stop-Merge "no test report has been run on this PC, so there is no proof this change was tested." $fix }
         $run = Get-Content $note -Raw | ConvertFrom-Json
         if ($run.skippedRun) { Stop-Merge "the newest test report re-used old results instead of running the tests." $fix }
-        if ($run.commit -ne $pr.headRefOid) { Stop-Merge "the newest test report was for commit $("$($run.commit)".Substring(0, [math]::Min(7, "$($run.commit)".Length))), but the pull request is at $($pr.headRefOid.Substring(0, 7)): the code changed after it was tested." $fix }
+        # Commits made after the test run that only touch the prompt log (_framework/prompts) are not code changes.
+        $onlyLog = $false
+        if ($run.commit -ne $pr.headRefOid) {
+            try {
+                $changed = @(& git diff --name-only "$($run.commit)" "$($pr.headRefOid)" | Where-Object { $_ })
+                $onlyLog = ($LASTEXITCODE -eq 0 -and $changed.Count -gt 0 -and @($changed | Where-Object { $_ -notlike '_framework/prompts/*' }).Count -eq 0)
+            } catch { $onlyLog = $false }
+        }
+        if ($run.commit -ne $pr.headRefOid -and -not $onlyLog) { Stop-Merge "the newest test report was for commit $("$($run.commit)".Substring(0, [math]::Min(7, "$($run.commit)".Length))), but the pull request is at $($pr.headRefOid.Substring(0, 7)): the code changed after it was tested." $fix }
         if ($run.uncommittedChanges) { Stop-Merge "the newest test report ran with uncommitted changes, so it does not describe this exact commit." $fix }
         if ($run.failed -gt 0 -or $run.other -gt 0 -or $run.passed -ne $run.total) { Stop-Merge "the newest test report did not pass ($($run.passed) of $($run.total) checks)." "fix what failed with Claude Code, commit, run the test report again, then merge" }
         Write-Ok "the newest test report ran every check on exactly this commit and all $($run.total) passed."
