@@ -164,12 +164,6 @@ if (-not $NoRun) {
 }
 
 # Remember that this computer has been set up, so 2-Start-Project.ps1 does not repeat it. Lives inside .git, so it is never committed.
-$marker = Join-Path $repoRoot '.gitramework-setup.json'
-if (Test-Path (Join-Path $repoRoot '.git')) {
-    @{ date = (Get-Date).ToString('s'); tests = (-not $SkipTests); user = $env:USERNAME } | ConvertTo-Json | Set-Content $marker -Encoding ASCII
-}
-
-# Remember that this computer has been set up, so 2-Start-Project.ps1 does not repeat it. Lives inside .git, so it is never committed.
 if (Test-Path (Join-Path $repoRoot '.git')) {
     @{ date = (Get-Date).ToString('s'); tests = (-not $SkipTests); user = $env:USERNAME } | ConvertTo-Json | Set-Content (Join-Path $repoRoot '.git\framework-setup.json') -Encoding ASCII
 }
